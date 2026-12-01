@@ -19,10 +19,11 @@ window.OSData.teaching = {
     misconceptions: [
       ["Permissions are checked when a file is opened and then forgotten, so changing them has no effect.", "The check happens at open. A process that already has the file open keeps its access, so revoking permissions does not always stop a running program."],
       ["Mode 777 is a safe default because it avoids 'permission denied'.", "It lets any user modify the file. Least privilege means granting the least that works."],
-      ["Security means keeping out outsiders.", "Much of OS security is about protecting programs from each other and from their own bugs, inside one machine."]
+      ["Security means keeping out outsiders.", "Much of OS security is about protecting programs from each other and from their own bugs, inside one machine."],
+      ["A capability can be taken back as easily as an entry in an access list.", "Capabilities are spread across processes and can be copied, so revoking them needs back-pointers, an indirection table or keys, and some schemes can only revoke everyone at once."]
     ],
     demos: [{ title: "Digit by digit", steps: ["Ask a student for a mode, for example 640.", "Before you use the calculator, have the class say what owner, group and others may do.", "Then show the umask turning a default 666 into the mode a new file gets."], to: { id: "unix-file-permissions" } }],
-    listen: ["That the group has read but not write. Changing the middle digit to 6 or 7 changes the answer; the explanation is read=4, write=2, execute=1.", "An ACL is easier to read per object and to change in one place; a capability makes it simple to hand out a narrow right. Revocation is the hard part of capabilities.", "A concrete example and a statement of what could go wrong. The best answers notice that the risk is often a bug in the program, not a malicious user."]
+    listen: ["That the group has read but not write. Changing the middle digit to 6 or 7 changes the answer; the explanation is read=4, write=2, execute=1.", "An ACL is easier to read per object and to change in one place; a capability makes it simple to hand out a narrow right. Revocation is the hard part of capabilities.", "A concrete example and a statement of what could go wrong. The best answers notice that the risk is often a bug in the program, not a malicious user.", "Access lists revoke one person cleanly; plain capabilities cannot be revoked; indirection is fast but revokes everyone sharing a slot; for frequent changes an access list (or roles) is the safer choice."]
   },
   "processes": {
     misconceptions: [

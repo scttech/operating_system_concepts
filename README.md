@@ -71,7 +71,7 @@ python -m http.server 8000      # or: npm run serve
 | # | Topic | Interactive content |
 |---|-------|---------------------|
 | 1 | OS fundamentals & system calls | System-call walkthrough (user/kernel mode) |
-| 2 | Security & access control | chmod/umask calculator, access-control matrix (ACL vs. capabilities) |
+| 2 | Security & access control | chmod/umask calculator, access-control matrix (ACL vs. capabilities), revocation under access lists and four capability schemes, role-based access control with separation of duty; protection domains and hardware rings in the lesson |
 | 3 | Security in depth | Stack-smashing simulator with canary, NX, ASLR and information leaks, password-guessing time estimates, salted and stretched hashing demo, STRIDE threat-modeling exercises, C and Python examples for a stack frame and for password hashing |
 | 4 | Cryptography & network security | Toy RSA (key pair, encryption with square-and-multiply steps, signatures, factoring a small key), certificate-chain checker (wrong site, expired, forged, untrusted root, machine in the middle), firewall rules seen through a port scan, C and Python examples for RSA |
 | 5 | The boot process | Boot stepper (BIOS, UEFI, Secure Boot, with injected failures), editable 512-byte MBR viewer, service start-order scheduler with critical path, chain of trust, C and Python examples for the MBR and for dependency ordering |

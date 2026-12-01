@@ -13,7 +13,8 @@ window.OSData.prompts = {
   "security": [
     { k: "try", text: "Create a file with mode 640, then ask whether another user in the group may write to it. Change one digit so that the answer changes, and explain the digit.", to: { id: "unix-file-permissions" }, label: "Permission calculator" },
     { k: "discuss", text: "An access-control list and a capability both express who may do what. Which one would you rather manage for a shared folder of 200 people, and which when you want to revoke one person's access quickly?", to: { id: "access-control-matrix" }, label: "Access-control matrix" },
-    { k: "write", text: "Describe a time you gave a person or an app more access than it needed. What was the risk, and what would 'least privilege' have looked like?" }
+    { k: "write", text: "Describe a time you gave a person or an app more access than it needed. What was the risk, and what would 'least privilege' have looked like?" },
+    { k: "try", text: "In the revocation simulator, revoke only Bob under each storage scheme. Which scheme would you choose for a shared drive where people often join and leave, and why?", to: { id: "revocation" }, label: "Revocation simulator" }
   ],
   "processes": [
     { k: "try", text: "Predict how many processes exist after three fork() calls in a row, then run the fork tree. Where did your prediction go wrong, if it did?", to: { id: "creating-processes-fork-exec-wait" }, label: "fork tree" },

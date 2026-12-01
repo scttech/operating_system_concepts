@@ -211,5 +211,10 @@ window.OSData.glossary = [
   ["Exponential average","Scheduling","A prediction of the next CPU burst from past ones: τ(n+1) = α·t(n) + (1 − α)·τ(n), so recent bursts count most and older ones fade."],
   ["Dispatch latency","Scheduling","The time the dispatcher takes to stop one process and start another: saving and restoring state, switching to user mode and jumping into the new code."],
   ["Little's law","Scheduling","In a stable queue, the average number of items equals their arrival rate times the average time each spends there: n = λ × W."],
-  ["Contention scope","Scheduling","Which threads a thread competes with for the CPU: only those of its own process (process scope, decided by a thread library) or all threads in the system (system scope, decided by the kernel)."]
+  ["Contention scope","Scheduling","Which threads a thread competes with for the CPU: only those of its own process (process scope, decided by a thread library) or all threads in the system (system scope, decided by the kernel)."],
+  ["Protection domain","Security","The set of (object, rights) pairs a process may use while it runs in that domain; a process can switch domains, for example through a system call or a setuid program."],
+  ["Lock-key mechanism","Security","Storing the access matrix as locks on objects and keys held by domains: access is allowed when one of the domain's keys fits the object's lock."],
+  ["Revocation","Security","Taking back access rights already granted: immediately or later, from some holders or all, and for some rights or all of them."],
+  ["Role-based access control (RBAC)","Security","Granting permissions to roles and roles to people, so rights follow a person's job and can be checked and changed role by role."],
+  ["Protection ring","Security","A hardware privilege level. Inner rings (such as x86 ring 0) may do everything outer rings may and more, and outer code enters them only through defined gates."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

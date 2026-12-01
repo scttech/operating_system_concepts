@@ -120,9 +120,38 @@ print("others can read the file:", "yes" if os.stat(path).st_mode &amp; 0o004 el
 shutil.rmtree(folder)</code></pre>
   </div>
 
+  <h2 id="domains">Protection domains</h2>
+  <p>A process can touch only the objects its <dfn data-term="Protection domain">protection domain</dfn> allows: a domain is a set of (object, rights) pairs, such as “read <code>report.txt</code>, write <code>printer</code>”. At any moment a process runs in one domain, and <em>what it may do depends on the domain, not on the program</em>. This also gives the <b>need-to-know principle</b> a precise form: a process should run in a domain that holds exactly what its current task needs.</p>
+  <p>Domains change. The simplest switch is the one every system call makes: from user mode into the kernel's domain and back (<a href="fundamentals.html">Module 1</a>). In Unix a domain is essentially a user ID, and a <b>setuid</b> program switches domain when it starts: <code>passwd</code> is owned by root and marked setuid, so whoever runs it gets root's domain for the length of the program, which is how an ordinary user can change their own entry in a file only root may write. That power is why setuid programs are kept few and small: any bug in one runs with the owner's rights.</p>
+
   <h2>Access-control matrix</h2>
-  <p>Conceptually, protection is a matrix: rows are <em>subjects</em> (users, processes), columns are <em>objects</em> (files, devices), and each cell lists the permitted operations. Real systems never store the full sparse matrix. They store it by column (<dfn data-term="Access control list (ACL)">ACLs</dfn>) or by row (<dfn data-term="Capability">capabilities</dfn>).</p>
+  <p>Conceptually, protection is a matrix: rows are <em>subjects</em> or domains (users, processes), columns are <em>objects</em> (files, devices), and each cell lists the permitted operations. Real systems never store the full sparse matrix. They store it by column (<dfn data-term="Access control list (ACL)">ACLs</dfn>) or by row (<dfn data-term="Capability">capabilities</dfn>).</p>
   <div data-sim="acm"></div>
+  <p>There are four ways to store the matrix, and real systems mix them:</p>
+  <table>
+    <thead><tr><th>Storage</th><th>What is kept</th><th>Good at</th><th>Weak at</th></tr></thead>
+    <tbody>
+      <tr><td>Global table</td><td>One list of (domain, object, rights) triples</td><td>Simple</td><td>Huge, usually too big for memory; no way to say “everyone may read”</td></tr>
+      <tr><td>Access lists</td><td>For each object, the domains that may use it (a column)</td><td>“Who may use this file?”, revoking access to one object, default rules for everyone</td><td>“What may this process do?” means checking every object; the list is searched on each access</td></tr>
+      <tr><td>Capability lists</td><td>For each domain, unforgeable tickets naming objects and rights (a row)</td><td>Fast checks: holding the ticket is the proof; easy to pass rights along</td><td>Revocation, and “who can reach this object?”</td></tr>
+      <tr><td><dfn data-term="Lock-key mechanism">Lock and key</dfn></td><td>Objects have locks, domains have keys; access when a key fits a lock</td><td>Revoking by changing a lock</td><td>Keys must be protected from the processes that use them</td></tr>
+    </tbody>
+  </table>
+  <p>Most systems check an access list once, when a file is <em>opened</em>, and then hand the process a capability for it: the file descriptor. Later reads and writes check only the descriptor. That is why changing a file's permissions does not stop a process that already has it open.</p>
+
+  <h2 id="revocation">Revoking access</h2>
+  <p>Giving rights is easy; taking them back is where the storage choice matters. <dfn data-term="Revocation">Revocation</dfn> can be <b>immediate</b> or delayed, <b>selective</b> (some holders) or general (everyone), <b>partial</b> (some rights) or total, and temporary or permanent. With access lists all of these are simple: edit the list. With capabilities the tickets are spread across many processes, and copies may have been made, so systems add machinery: back-pointers from the object to every ticket, an indirection table that tickets point through, or keys that must match a master key on the object.</p>
+  <div data-sim="revoke"></div>
+  <div class="callout"><p><b>Try it:</b> revoke only Bob under each scheme in turn. The access list does exactly what Alice wanted. Plain capabilities cannot be revoked at all. The indirection table is quick but takes Carol's access with Bob's, because her copy goes through the same slot. A single master key can revoke only everyone.</p></div>
+
+  <h2 id="rbac">Role-based access control</h2>
+  <p>In an organisation, people's rights follow their jobs. <dfn data-term="Role-based access control (RBAC)">Role-based access control</dfn> makes that explicit: permissions are given to <b>roles</b> (nurse, pharmacist, auditor), and people are given roles. When someone changes job, one change of role moves all their permissions at once, and an auditor can ask “who can dispense drugs?” by listing a role's members. Roles also support <b>separation of duty</b>: rules that no one person may hold two roles whose combination is dangerous, such as both creating and approving payments.</p>
+  <div data-sim="rbac"></div>
+  <p>Operating systems use the idea too. Unix groups are a simple form of it; Windows assigns rights to groups and built-in roles; Solaris has formal RBAC profiles; and <code>sudo</code> rules can let a role run only certain administrative commands, which is least privilege applied to administrators.</p>
+
+  <h2 id="rings">Hardware protection rings</h2>
+  <p>Domains need hardware support, or a program could simply ignore them. Processors provide <dfn data-term="Protection ring">protection rings</dfn>: numbered privilege levels, where code in an inner (lower-numbered) ring can do everything an outer ring can and more. MULTICS, in the 1960s, had eight rings, and each segment of memory recorded which rings could read, write or call it. A call into a more privileged ring was allowed only through a defined <b>gate</b>, an entry point the inner ring had published, so outer code could ask for a service but never jump into the middle of inner code.</p>
+  <p>Modern processors keep the idea with fewer levels. x86 has rings 0 to 3, but most operating systems use only two: the kernel in ring 0 and programs in ring 3. ARM numbers its levels the other way round: EL0 for applications, EL1 for the kernel, EL2 for a hypervisor and EL3 for secure firmware. Virtualization effectively added a level below the kernel (<a href="virtualization.html">Module 21</a>). The system-call instruction is today's gate: the only door from user mode into the kernel.</p>
 
   <h2>Typical attacks and defenses</h2>
   <table>
@@ -146,6 +175,9 @@ shutil.rmtree(folder)</code></pre>
       <li><b>Capabilities.</b> Linux splits root’s power into about 40 capabilities such as <code>CAP_NET_BIND_SERVICE</code>, so a web server can bind port 80 without being able to read every file. This is least privilege applied to the kernel itself.</li>
       <li><b>Mandatory access control.</b> With discretionary control the owner decides. SELinux, AppArmor and Android’s SELinux policy let the administrator define rules that even the owner (and root) cannot override. This is how a compromised app is confined.</li>
       <li><b>Setuid and its risks.</b> A setuid program runs with its owner’s privileges, so <code>passwd</code> can edit the password file. Any bug in such a program becomes a privilege escalation, which is why the set of setuid binaries is kept small and audited.</li>
+      <li><b>Capability systems.</b> Research systems such as Hydra and the Cambridge CAP computer built everything on capabilities, and the idea is back: the seL4 microkernel is formally verified and capability-based, FreeBSD's Capsicum lets a process give up its general rights and keep only the file descriptors it holds, and Fuchsia's handles are capabilities. A capability names and authorises in one step, which avoids the confused-deputy problem (<a href="security-depth.html">Module 3</a>).</li>
+      <li><b>Protection in the language.</b> A memory-safe language such as Java, C# or Rust can enforce some protection itself: code cannot forge a pointer, so an object reference behaves like a capability. Java once checked permissions by inspecting the call stack (stack inspection), so library code could act on behalf of less trusted callers only when it said so explicitly.</li>
+      <li><b>Revocation in practice.</b> Because open files are capabilities, Unix revocation is delayed: <code>chmod</code> affects the next <code>open</code>, not existing descriptors. Systems that need immediate revocation (for example, removing a user from a shared drive) must close or check existing handles, or route every access through a server that checks each time.</li>
       <li><b>Address-space randomization and non-executable memory.</b> ASLR places the stack, heap and libraries at random addresses, and NX/DEP forbids running data pages as code. Neither stops a bug, but together they make buffer-overflow exploits much harder to write.</li>
     </ul>
   </details>
@@ -168,6 +200,7 @@ shutil.rmtree(folder)</code></pre>
 <script src="../js/progress.js"></script>
 <script src="../js/quiz.js"></script>
 <script src="../js/lib/misc.js"></script>
+<script src="../js/lib/protection.js"></script>
 <script src="../js/lib/share.js"></script>
 <script src="../js/sims/security.js"></script>
 </body>

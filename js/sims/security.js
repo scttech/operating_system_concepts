@@ -1,4 +1,4 @@
-/* Module 2: Unix permission calculator and access control matrix */
+/* Module 2: Unix permission calculator, access control matrix, revocation schemes and role-based access control */
 (function () {
   "use strict";
   const { h, panel, select, number, button } = OSUI;
@@ -83,5 +83,56 @@
     p.body.append(grid, lists, h("h4", { text: "Check a request" }), h("div", { class: "controls" }, sSel.el, rSel.el, oSel.el), result,
       h("p", { class: "small", text: "Trade-off: ACLs make it easy to answer “who can access this object?” and to revoke access to an object. Capability lists make it easy to answer “what can this subject do?”" }));
     build(); lists_(); check();
+  });
+  // ---------- revocation ----------
+  OSUI.register("revoke", (el) => {
+    const p = panel(el, "Taking access back: revocation",
+      "Alice owns <b>report.txt</b>. She lets Bob and Dave read it, and Bob passes his access on to Carol. Now Alice wants it back. Choose how access is stored and whether she revokes only Bob or everyone, and see who can still read the file.");
+    let scheme = "acl", scope = "selective";
+    const sSel = select({ label: "How access is stored", options: Object.entries(L.REVOKE_SCHEMES).map(([value, x]) => ({ value, label: x.label })), value: scheme, onChange: (v) => { scheme = v; draw(); } });
+    const scSel = select({ label: "Alice revokes", options: [{ value: "selective", label: "only Bob (selective)" }, { value: "general", label: "everyone (general)" }], value: scope, onChange: (v) => { scope = v; draw(); } });
+    p.controls.append(sSel.el, scSel.el);
+    const out = h("div", { "aria-live": "polite" });
+    p.body.append(out);
+    function draw() {
+      const r = L.revocationScenario(scheme, scope), wanted = (who) => scope === "general" ? false : who !== "Bob";
+      out.replaceChildren(h("p", { class: "small", text: `In this scheme ${L.REVOKE_SCHEMES[scheme].holds}.` }),
+        h("ol", {}, r.steps.map((t) => h("li", { text: t }))),
+        h("table", { class: "compact" }, h("thead", {}, h("tr", {}, ["Person", "How they got access", "Can still read?", "What Alice wanted"].map((t) => h("th", { text: t })))),
+          h("tbody", {}, L.REVOKE_PEOPLE.map((who) => h("tr", {}, h("td", { text: who }), h("td", { text: who === "Carol" ? "a copy from Bob" : "from Alice" }),
+            h("td", { class: r.access[who] === wanted(who) ? "status-ok" : "status-bad", text: r.access[who] ? "yes" : "no" }), h("td", { text: wanted(who) ? "keep access" : "lose access" }))))),
+        h("p", {}, h("b", { text: "Work for the system: " }), r.work, ". ", h("b", { text: "Can it revoke one holder alone? " }), r.selective ? "Yes." : "No."));
+    }
+    draw();
+  });
+
+  // ---------- role-based access control ----------
+  OSUI.register("rbac", (el) => {
+    const p = panel(el, "Role-based access control in a small clinic",
+      "Permissions are attached to <b>roles</b>, and people are given roles, never permissions directly. Change who holds which role, then check a request. A <b>separation-of-duty</b> rule forbids one person from both prescribing and dispensing a drug.");
+    const ROLES = { Nurse: ["read chart", "record vitals"], Doctor: ["read chart", "prescribe"], Pharmacist: ["read chart", "dispense"], Receptionist: ["book appointment"], Auditor: ["read audit log"] };
+    const PAIRS = [["Doctor", "Pharmacist"]];
+    const users = { Ana: ["Nurse"], Ben: ["Doctor"], Cleo: ["Pharmacist"], Dev: ["Receptionist"] };
+    const perms = [...new Set(Object.values(ROLES).flat())].sort();
+    let who = "Dev", what = "read chart";
+    const uSel = select({ label: "Person", options: Object.keys(users), value: who, onChange: (v) => { who = v; draw(); } });
+    const pSel = select({ label: "Wants to", options: perms, value: what, onChange: (v) => { what = v; draw(); } });
+    p.controls.append(uSel.el, pSel.el);
+    const grid = h("div", { class: "table-scroll" }), verdict = h("p", { "aria-live": "polite", style: "font-weight:700" }), warn = h("div", { "aria-live": "polite" });
+    p.body.append(grid, verdict, warn);
+    function draw() {
+      grid.replaceChildren(h("table", { class: "compact" },
+        h("thead", {}, h("tr", {}, h("th", { text: "Person" }), Object.keys(ROLES).map((r) => h("th", { text: r })), h("th", { text: "Permissions through these roles" }))),
+        h("tbody", {}, Object.keys(users).map((u) => h("tr", {}, h("th", { scope: "row", text: u }),
+          Object.keys(ROLES).map((r) => { const c = h("input", { type: "checkbox", "aria-label": `${u} has the ${r} role`, onchange: () => { users[u] = c.checked ? [...users[u], r] : users[u].filter((x) => x !== r); draw(); } }); c.checked = users[u].includes(r); return h("td", {}, c); }),
+          h("td", { class: "small", text: L.rbacEffective(users, ROLES, u).join(", ") || "none" }))))));
+      const r = L.rbacCheck(users, ROLES, who, what);
+      verdict.className = r.ok ? "status-ok" : "status-bad";
+      verdict.textContent = r.ok ? `${who} may ${what}, through the ${r.via.join(" and ")} role${r.via.length > 1 ? "s" : ""}.` : `${who} may not ${what}: none of ${who}'s roles grants it.`;
+      const bad = L.sodConflicts(users, PAIRS);
+      warn.replaceChildren(...(bad.length ? bad.map((b) => h("p", { class: "status-bad", text: `Separation of duty broken: ${b.user} holds both ${b.pair[0]} and ${b.pair[1]}, so one person could prescribe a drug and dispense it with nobody else checking.` }))
+        : [h("p", { class: "small", text: "No separation-of-duty rule is broken. Try giving Ben the Pharmacist role as well. Then think about what changes when Ana moves to the pharmacy: one change of role, and every permission follows." })]));
+    }
+    draw();
   });
 })();

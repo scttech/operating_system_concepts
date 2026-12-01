@@ -30,12 +30,16 @@ window.OSData = window.OSData || {};
         "State the goals of protection and security, and the principle of least privilege.",
         "Read and compute Unix permission bits in octal and symbolic form, including the effect of a umask.",
         "Read an access-control matrix by rows (capabilities) and by columns (access-control lists).",
-        "Match common attacks to the defenses that address them."
+        "Match common attacks to the defenses that address them.",
+        "Explain protection domains and how a process switches between them, with setuid as the Unix example.",
+        "Compare the ways of storing the access matrix and of revoking rights, and explain role-based access control and hardware protection rings."
       ],
       takeaways: [
         "Permissions are checked by the kernel on every access, so they hold even if a program is buggy or malicious.",
         "Every process runs on behalf of a user, so the damage a compromised program can do is limited by that user's rights.",
-        "Least privilege: give each program and user only what the job needs, and nothing more."
+        "Least privilege: give each program and user only what the job needs, and nothing more.",
+        "How rights are stored decides what is easy: access lists make revocation simple, capabilities make checking and passing rights simple.",
+        "Rights should follow roles, not people, and hardware rings are what stop a program from simply ignoring them."
       ],
       reading: [OSTEP("security-intro", "Security"), MAN(7, "credentials", "users, groups and process identity on Linux"), MAN(7, "capabilities", "how Linux splits root's power into pieces")]
     },
