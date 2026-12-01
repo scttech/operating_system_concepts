@@ -131,4 +131,72 @@
       });
     }
   });
+  // ---------- predicting the next burst ----------
+  const BURST_PRESETS = {
+    textbook: { label: "Textbook series: 6 4 6 4 13 13 13", bursts: [6, 4, 6, 4, 13, 13, 13] },
+    shift: { label: "Short bursts, then long ones (a program changes phase)", bursts: [2, 3, 2, 2, 3, 12, 11, 13, 12, 12] },
+    noisy: { label: "Mostly short, with one long burst", bursts: [4, 5, 4, 20, 4, 5, 4, 4] }
+  };
+  OSUI.register("burstpredict", (el) => {
+    const p = panel(el, "Predicting the next CPU burst",
+      "SJF needs each process's <b>next</b> burst before it runs, which nobody knows. The scheduler guesses from history with an <b>exponential average</b>: τ<sub>n+1</sub> = α·t<sub>n</sub> + (1 − α)·τ<sub>n</sub>, where t<sub>n</sub> is the burst just measured and τ<sub>n</sub> was the guess for it. α sets how much the newest burst counts.");
+    let preset = "textbook", alpha = 0.5, tau0 = 10;
+    const presetSel = select({ label: "Bursts", options: Object.entries(BURST_PRESETS).map(([value, x]) => ({ value, label: x.label })), value: preset, onChange: (v) => { preset = v; draw(); } });
+    const aSl = slider({ label: "α (weight of the newest burst)", min: 0, max: 1, step: 0.05, value: alpha, format: (v) => v.toFixed(2), onInput: (v) => { alpha = v; draw(); } });
+    const tSl = slider({ label: "First guess τ₀", min: 0, max: 20, value: tau0, onInput: (v) => { tau0 = v; draw(); } });
+    p.controls.append(presetSel.el, aSl.el, tSl.el);
+    const chart = h("div", {}), table = h("div", { "aria-live": "polite" });
+    p.body.append(chart, table);
+    function draw() {
+      const bursts = BURST_PRESETS[preset].bursts, r = L.expAverage(bursts, alpha, tau0);
+      const mae = r.rows.reduce((s, x) => s + Math.abs(x.error), 0) / r.rows.length;
+      const W = 640, H = 220, m = { l: 40, r: 16, t: 16, b: 30 };
+      d3.select(chart).selectAll("*").remove();
+      const s = svg(chart, W, H, `Actual bursts and predictions with alpha ${alpha.toFixed(2)}`);
+      const n = bursts.length, x = d3.scaleLinear().domain([1, n + 1]).range([m.l, W - m.r]);
+      const y = d3.scaleLinear().domain([0, Math.max(d3.max(bursts), tau0, r.next) + 2]).range([H - m.b, m.t]);
+      s.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(n + 1).tickFormat(d3.format("d")));
+      s.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
+      const actual = r.rows.map((q) => [q.n, q.actual]), pred = [...r.rows.map((q) => [q.n, q.predicted]), [n + 1, r.next]];
+      s.append("path").attr("d", d3.line().x((d) => x(d[0])).y((d) => y(d[1])).curve(d3.curveStepAfter)(actual.concat([[n + 1, bursts[n - 1]]]))).attr("fill", "none").style("stroke", "var(--c1)").attr("stroke-width", 2.5);
+      s.append("path").attr("d", d3.line().x((d) => x(d[0])).y((d) => y(d[1]))(pred)).attr("fill", "none").style("stroke", "var(--c6)").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+      s.selectAll(null).data(pred).join("circle").attr("cx", (d) => x(d[0])).attr("cy", (d) => y(d[1])).attr("r", 3.5).style("fill", "var(--c6)").append("title").text((d) => `prediction for burst ${d[0]}: ${d[1].toFixed(2)}`);
+      s.append("text").attr("x", m.l + 6).attr("y", m.t + 4).style("font-size", "12px").style("fill", "var(--c1)").style("font-weight", 700).text("actual burst t (solid)");
+      s.append("text").attr("x", m.l + 160).attr("y", m.t + 4).style("font-size", "12px").style("fill", "var(--c6t)").style("font-weight", 700).text("prediction τ (dashed)");
+      table.replaceChildren(h("table", { class: "compact" },
+        h("thead", {}, h("tr", {}, ["Burst n", "Predicted τ", "Actual t", "Error t − τ"].map((t) => h("th", { text: t })))),
+        h("tbody", {}, r.rows.map((q) => h("tr", {}, h("td", { text: String(q.n) }), h("td", { text: q.predicted.toFixed(2) }), h("td", { text: String(q.actual) }), h("td", { text: q.error.toFixed(2) }))),
+          h("tr", {}, h("td", { text: `${n + 1} (next)` }), h("td", {}, h("b", { text: r.next.toFixed(2) })), h("td", { text: "?" }), h("td", { text: "" })))),
+        h("p", { class: "small", text: `Average size of the error: ${mae.toFixed(2)}. ${alpha === 0 ? "With α = 0 the guess never changes: history is ignored." : alpha === 1 ? "With α = 1 the guess is just the last burst: one odd burst throws it off completely." : `The newest burst counts ${Math.round(alpha * 100)}%, the one before ${Math.round(alpha * (1 - alpha) * 100)}%, and older ones less and less: recent behaviour matters most, but no single burst dominates.`}` }));
+    }
+    draw();
+  });
+
+  // ---------- Little's law and a simulated queue ----------
+  OSUI.register("littleq", (el) => {
+    const p = panel(el, "Little's law: a queue you can check",
+      "Jobs arrive at random at an average of <b>λ per second</b> and one CPU serves them first come, first served at an average of <b>μ per second</b>. Little's law says the average number of jobs in the system is <b>n = λ × W</b>, where W is the average time each job spends there, for any arrival pattern and any scheduling order. Here 2,000 jobs are simulated and the law is checked against a direct count.");
+    let lambda = 4, mu = 5, seed = 1;
+    const lSl = slider({ label: "Arrival rate λ (jobs per second)", min: 0.5, max: 12, step: 0.5, value: lambda, onInput: (v) => { lambda = v; draw(); } });
+    const mSl = slider({ label: "Service rate μ (jobs per second)", min: 0.5, max: 12, step: 0.5, value: mu, onInput: (v) => { mu = v; draw(); } });
+    p.controls.append(lSl.el, mSl.el, button("Run again (new random arrivals)", () => { seed++; draw(); }, true));
+    const out = h("div", { "aria-live": "polite" });
+    p.body.append(out);
+    function draw() {
+      const q = L.mm1(lambda, mu), s = L.queueSim(lambda, mu, 2000, seed), counted = L.queueTimeAverage(s.jobs, s.T);
+      const fmt = (v) => (Number.isFinite(v) ? v.toFixed(3) : "—");
+      out.replaceChildren(
+        h("table", { class: "compact" },
+          h("thead", {}, h("tr", {}, ["", "Formula (long-run average)", "This simulated run"].map((t, i) => h("th", { text: t || "Quantity", class: i ? "" : "" })))),
+          h("tbody", {},
+            h("tr", {}, h("td", { text: "Utilisation ρ = λ / μ" }), h("td", { text: q.rho.toFixed(3) }), h("td", { text: s.utilization.toFixed(3) })),
+            h("tr", {}, h("td", { text: "Average time in the system W (seconds)" }), h("td", { text: q.stable ? fmt(q.W) : "grows without limit" }), h("td", { text: s.W.toFixed(3) })),
+            h("tr", {}, h("td", { text: "Average number in the system, from Little's law λ × W" }), h("td", { text: q.stable ? fmt(q.L) : "grows without limit" }), h("td", { text: (s.lambda * s.W).toFixed(3) })),
+            h("tr", {}, h("td", { text: "Average number in the system, counted moment by moment" }), h("td", { text: "" }), h("td", {}, h("b", { text: counted.toFixed(3) }))))),
+        h("p", { class: q.stable ? "small" : "small status-bad", text: q.stable
+          ? `The last two rows of the run agree exactly: that is Little's law, and it needs no assumption about the scheduler. The formula column assumes random (exponential) arrivals and service; the run approaches it as it gets longer. Notice how fast waiting grows as ρ nears 1: at ρ = 0.5 a job spends 2 service times in the system, at 0.9 it spends 10.`
+          : `λ ≥ μ: jobs arrive at least as fast as they can be served, so the queue grows for as long as the system runs. The run's numbers depend only on how long it ran. Little's law still holds for the run itself.` }));
+    }
+    draw();
+  });
 })();

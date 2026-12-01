@@ -23,7 +23,8 @@ window.OSData.prompts = {
   "scheduling": [
     { k: "try", text: "Load the convoy-effect preset and run FCFS, SJF and Round Robin. Write down which numbers each one improves and which it makes worse.", to: { id: "simulator" }, label: "Scheduler simulator" },
     { k: "design", text: "You are designing a scheduler for a laptop used for video calls and background backups. Which algorithm family would you start from, and what would you change after the first week of complaints?" },
-    { k: "write", text: "SJF gives the best average waiting time but is rarely used as it stands. Name two reasons, one practical and one about fairness.", to: { id: "compare" }, label: "Compare two algorithms" }
+    { k: "write", text: "SJF gives the best average waiting time but is rarely used as it stands. Name two reasons, one practical and one about fairness.", to: { id: "compare" }, label: "Compare two algorithms" },
+    { k: "try", text: "In the burst-prediction simulator, find an α that works well for the program that changes phase, and one that works well for the program with a single long burst. Why can no single α suit both?", to: { id: "predict" }, label: "Predicting the next burst" }
   ],
   "threads": [
     { k: "try", text: "Set the parallel fraction to 90% and slide the core count up. At what point would you stop paying for more cores? Now try 99%.", to: { id: "how-much-speedup-can-you-expect" }, label: "Amdahl's law" },

@@ -58,12 +58,15 @@ window.OSData = window.OSData || {};
         "Define turnaround time, waiting time and response time, and compute them from a schedule.",
         "Simulate FCFS, SJF, SRTF, Round Robin and priority scheduling by hand for a small set of processes.",
         "Explain the effect of the time quantum on Round Robin, and the convoy effect on FCFS.",
-        "Say why no single scheduling algorithm is best for every goal."
+        "Say why no single scheduling algorithm is best for every goal.",
+        "Predict CPU bursts with an exponential average, and explain what the weight α trades off.",
+        "Use Little's law to find the length of a queue, the arrival rate or the time spent waiting, and name the ways a scheduler can be evaluated."
       ],
       takeaways: [
         "Shortest-job-first minimizes average waiting time, but it needs the future and can starve long jobs.",
         "A short quantum helps response time and costs context switches; a long one approaches FCFS.",
-        "Scheduling is a trade-off between throughput, fairness and responsiveness, so real systems combine ideas."
+        "Scheduling is a trade-off between throughput, fairness and responsiveness, so real systems combine ideas.",
+        "A scheduler cannot know the future, so it predicts it from the recent past; Little's law (n = λW) then links queue length, arrival rate and waiting for any algorithm."
       ],
       reading: [OSTEP("cpu-sched", "Scheduling: Introduction"), OSTEP("cpu-sched-mlfq", "Multi-Level Feedback Queue"), MAN(7, "sched", "scheduling policies and priorities on Linux")]
     },
@@ -259,13 +262,15 @@ window.OSData = window.OSData || {};
         "Apply the rules of a multilevel feedback queue to a set of jobs, including demotion and priority boost.",
         "Explain how a time-sharing system tells interactive jobs from CPU-bound ones without knowing their lengths.",
         "Test a periodic task set for schedulability under rate-monotonic scheduling and EDF, and find a missed deadline.",
-        "Explain why moving a task between cores has a cost, and how work stealing and CPU affinity respond to it."
+        "Explain why moving a task between cores has a cost, and how work stealing and CPU affinity respond to it.",
+        "Explain the difference between process and system contention scope, and describe the parts of event latency in a real-time system."
       ],
       takeaways: [
         "A feedback queue learns from behavior: using the whole slice means CPU-bound, giving it up early means interactive.",
         "Without a priority boost, the lowest queue can starve.",
         "On one CPU, EDF meets every deadline exactly when utilization is at most 100%; rate-monotonic is guaranteed only up to about 69%.",
-        "Balancing load is always traded against cache warmth."
+        "Balancing load is always traded against cache warmth.",
+        "A real-time guarantee is only as good as the worst-case latency: interrupts switched off or a kernel that cannot be preempted break it."
       ],
       reading: [OSTEP("cpu-sched-mlfq", "Multi-Level Feedback Queue"), OSTEP("cpu-sched-lottery", "Proportional Share (lottery and stride)"), OSTEP("cpu-sched-multi", "Multiprocessor Scheduling"), MAN(7, "sched"), DOCS("scheduler/sched-deadline.html", "Linux deadline scheduler (EDF)"), MAN(2, "sched_setaffinity")]
     },

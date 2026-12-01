@@ -40,7 +40,7 @@ window.OSData.teaching = {
       ["Preemption makes everything faster.", "Preemption can improve response time and short-job waiting, but every switch costs time, and a preempted job finishes later."]
     ],
     demos: [{ title: "The convoy effect", steps: ["Load the convoy preset in the simulator and run FCFS.", "Ask: who is stuck behind whom, and what is the average wait?", "Switch to SJF, then to Round Robin with a small quantum, and compare each metric, not only one."], to: { id: "simulator" } }],
-    listen: ["Each algorithm wins on a different metric. A good answer says which metric got worse, not only which got better.", "Interactive work needs fast response, backups need throughput. Look for multilevel or priority designs with some protection against starvation.", "SJF needs future knowledge (it can only be estimated) and starves long jobs."]
+    listen: ["Each algorithm wins on a different metric. A good answer says which metric got worse, not only which got better.", "Interactive work needs fast response, backups need throughput. Look for multilevel or priority designs with some protection against starvation.", "SJF needs future knowledge (it can only be estimated) and starves long jobs.", "A large α follows a change of phase quickly but is thrown by one odd burst; a small α is stable but slow; the right choice depends on how the program behaves."]
   },
   "threads": {
     misconceptions: [

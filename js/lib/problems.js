@@ -9,7 +9,7 @@
  */
 (function (root, factory) {
   const deps = typeof module === "object" && module.exports
-    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
+    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem", "schedeval"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
     : root.OSLib;
   const api = factory(deps);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -414,7 +414,48 @@
     }
   };
 
-  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames };
+  // ---------- 14. Burst prediction ----------
+  const burst = {
+    title: "Burst prediction", module: "scheduling",
+    random(rng, level) {
+      const alpha = level === 1 ? 0.5 : pick(rng, [0.25, 0.5, 0.75]);
+      return { alpha, tau0: rint(rng, 4, 16), bursts: Array.from({ length: level === 1 ? 2 : rint(rng, 3, 4) }, () => rint(rng, 2, 20)) };
+    },
+    build({ alpha, tau0, bursts }) {
+      const r = L.expAverage(bursts, alpha, tau0), ans = Math.round(r.next * 100) / 100;
+      const steps = [`Formula: τ(n+1) = α·t(n) + (1 − α)·τ(n), with α = ${alpha}.`];
+      r.rows.forEach((x, i) => {
+        const nextTau = i + 1 < r.rows.length ? r.rows[i + 1].predicted : r.next;
+        steps.push(`After burst ${x.n} (t = ${x.actual}): τ = ${alpha} × ${x.actual} + ${1 - alpha} × ${fmt(x.predicted)} = <b>${fmt(nextTau)}</b>.`);
+      });
+      return { title: "Exponential-average burst prediction", answerType: "number", answer: ans, answerText: fmt(ans), tolerance: 0.01, unit: "ms",
+        prompt: `<p>A scheduler predicts CPU bursts with an exponential average, <b>α = ${alpha}</b>, starting from a first guess of <b>τ₀ = ${tau0} ms</b>. The process then runs bursts of <b>${bursts.join(", ")} ms</b>, in that order. What does the scheduler predict for the <b>next</b> burst? (2 decimal places.)</p>`,
+        steps, hint: "Apply the formula once per measured burst, each time using the prediction you just computed." };
+    }
+  };
+
+  // ---------- 15. Little's law ----------
+  const little = {
+    title: "Little's law", module: "scheduling",
+    random(rng, level) {
+      const lambda = rint(rng, 2, 30), W = pick(rng, [0.5, 1, 1.5, 2, 2.5, 3, 4]);
+      return { lambda, W, solve: level === 1 ? "n" : pick(rng, ["n", "lambda", "W"]) };
+    },
+    build({ lambda, W, solve }) {
+      const n = lambda * W;
+      if (solve === "n") return { title: "Little's law: queue length", answerType: "number", answer: n, answerText: fmt(n), tolerance: 0.01, unit: "processes",
+        prompt: `<p>Processes arrive at a ready queue at an average of <b>${lambda} per second</b>, and each spends an average of <b>${W} seconds</b> in it. How many processes are in the queue, on average?</p>`,
+        steps: ["Little's law: n = λ × W.", `n = ${lambda} × ${W} = <b>${fmt(n)}</b>.`, "The law holds for any arrival pattern and any scheduling order, as long as the queue is stable (on average, processes leave as fast as they arrive)."], hint: "Multiply the arrival rate by the average time spent in the queue." };
+      if (solve === "lambda") return { title: "Little's law: arrival rate", answerType: "number", answer: lambda, answerText: fmt(lambda), tolerance: 0.01, unit: "per second",
+        prompt: `<p>A ready queue holds <b>${fmt(n)}</b> processes on average, and each spends an average of <b>${W} seconds</b> in it. At what rate do processes arrive (per second)?</p>`,
+        steps: ["Little's law: n = λ × W, so λ = n / W.", `λ = ${fmt(n)} / ${W} = <b>${fmt(lambda)}</b> per second.`, "The law holds for any arrival pattern and any scheduling order, as long as the queue is stable (on average, processes leave as fast as they arrive)."], hint: "Rearrange n = λ × W for λ." };
+      return { title: "Little's law: waiting time", answerType: "number", answer: W, answerText: fmt(W), tolerance: 0.01, unit: "seconds",
+        prompt: `<p>A ready queue holds <b>${fmt(n)}</b> processes on average, and processes arrive at <b>${lambda} per second</b>. How long does a process spend in the queue, on average (in seconds)?</p>`,
+        steps: ["Little's law: n = λ × W, so W = n / λ.", `W = ${fmt(n)} / ${lambda} = <b>${fmt(W)}</b> seconds.`, "The law holds for any arrival pattern and any scheduling order, as long as the queue is stable (on average, processes leave as fast as they arrive)."], hint: "Rearrange n = λ × W for W." };
+    }
+  };
+
+  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames, burst, little };
   const kindList = Object.entries(KINDS).map(([id, k]) => ({ id, title: k.title, module: k.module }));
 
   const isKind = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);   // own properties only: "constructor" and "__proto__" are not problem kinds

@@ -207,5 +207,9 @@ window.OSData.glossary = [
   ["Slab allocation","Memory","Keeping a cache of slots of exactly one object size, carved out of a few pages, so small kernel objects are allocated quickly and with little waste."],
   ["Enhanced second-chance algorithm","Virtual memory","A clock algorithm that uses both the reference bit and the dirty bit, preferring to evict pages that are neither recently used nor modified."],
   ["LFU","Virtual memory","Least frequently used: replace the page with the fewest references since it was loaded."],
-  ["MFU","Virtual memory","Most frequently used: replace the page with the most references since it was loaded, betting that it has finished its work."]
+  ["MFU","Virtual memory","Most frequently used: replace the page with the most references since it was loaded, betting that it has finished its work."],
+  ["Exponential average","Scheduling","A prediction of the next CPU burst from past ones: τ(n+1) = α·t(n) + (1 − α)·τ(n), so recent bursts count most and older ones fade."],
+  ["Dispatch latency","Scheduling","The time the dispatcher takes to stop one process and start another: saving and restoring state, switching to user mode and jumping into the new code."],
+  ["Little's law","Scheduling","In a stable queue, the average number of items equals their arrival rate times the average time each spends there: n = λ × W."],
+  ["Contention scope","Scheduling","Which threads a thread competes with for the CPU: only those of its own process (process scope, decided by a thread library) or all threads in the system (system scope, decided by the kernel)."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

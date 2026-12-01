@@ -62,6 +62,27 @@
   <div data-sim="schedvs"></div>
   <div class="callout"><p><b>Try it:</b> compare FCFS with Round Robin on “One long job and several short ones”. Round Robin cuts the response time sharply and also the average waiting time, at the price of many more context switches. Then compare SJF with Round Robin on the textbook workload: neither wins on every measure.</p></div>
 
+  <h2 id="predict">Predicting the next burst</h2>
+  <p>SJF is the best possible rule for average waiting time, but it needs the length of each process's <em>next</em> burst before it runs. No scheduler knows that, so it predicts it from the bursts it has already measured. The usual method is an <dfn data-term="Exponential average">exponential average</dfn>:</p>
+  <p style="text-align:center"><b>τ<sub>n+1</sub> = α · t<sub>n</sub> + (1 − α) · τ<sub>n</sub></b></p>
+  <p>Here t<sub>n</sub> is the burst that has just ended, τ<sub>n</sub> was the prediction for it, and α (between 0 and 1) sets how quickly the prediction follows changes. With α = 0 the prediction never changes; with α = 1 it is simply the last burst; with α = ½ the last burst and all the history before it count equally. Expanding the formula shows why it is called exponential: each older burst counts (1 − α) times as much as the one after it, so old behaviour fades but never vanishes. The scheduler needs to keep only one number per process.</p>
+  <div data-sim="burstpredict"></div>
+  <div class="callout"><p><b>Try it:</b> with the textbook series and α = 0.5, check the table against the formula by hand for the first three rows. Then choose “Short bursts, then long ones” and compare α = 0.2 with α = 0.8: a small α is slow to notice the change, a large one notices at once. With “Mostly short, with one long burst”, a large α is thrown off by the single long burst. There is no α that is best for every program.</p></div>
+
+  <h2 id="dispatch">The dispatcher and dispatch latency</h2>
+  <p>Once the scheduler has chosen a process, the dispatcher gives it the CPU: it saves the state of the old process and restores the new one (the <a href="processes.html">context switch</a>), switches the processor to user mode, and jumps to the right place in the new process's code. The time all this takes is the <dfn data-term="Dispatch latency">dispatch latency</dfn>. It is pure overhead, paid on every switch, which is why a Round Robin quantum must be much longer than a context switch: a typical quantum is a few milliseconds, a switch a few microseconds. On Linux, <code>vmstat 1</code> shows the context switches per second in its <code>cs</code> column, and <code>/proc/&lt;pid&gt;/status</code> splits them into voluntary (the process blocked) and involuntary (it was preempted).</p>
+
+  <h2 id="evaluate">Evaluating a scheduler</h2>
+  <p>How do you choose an algorithm for a real system? First decide what “best” means: for example, the most throughput while no interactive response takes more than a second. Then there are four ways to check a candidate, from cheapest to most realistic:</p>
+  <ul>
+    <li><b>Deterministic modelling:</b> take one fixed workload and work out each algorithm's results exactly, as the <a href="#compare">comparison above</a> does. Easy and precise, but true only for that workload.</li>
+    <li><b>Queueing models:</b> describe arrivals and service times as probability distributions and compute averages with formulas. The most useful result is <dfn data-term="Little's law">Little's law</dfn>: <b>n = λ × W</b>, the average number of processes in a queue equals their arrival rate times the average time each spends there. It holds for any arrival pattern and any scheduling order, as long as the system is stable. If 7 processes arrive per second and each spends 2 seconds in the ready queue, there are 14 in the queue on average.</li>
+    <li><b>Simulation:</b> program a model of the system and drive it with random workloads, or with a trace recorded on a real machine. More realistic, but only as good as the model and the data.</li>
+    <li><b>Implementation:</b> put the algorithm in a real kernel and measure. The only fully trustworthy test, and the most expensive; and users change their behaviour in response (a program that learns that short bursts are favoured may start yielding early).</li>
+  </ul>
+  <div data-sim="littleq"></div>
+  <div class="callout"><p><b>Try it:</b> keep μ = 5 and raise λ from 2 to 4.5. Utilisation rises steadily, but the time in the system explodes as it nears 1: a CPU that is 90% busy makes jobs wait far longer than one that is 50% busy. Then set λ above μ to see a queue that never settles.</p></div>
+
   <h2>Things to try</h2>
   <ol>
     <li>On the <em>Textbook</em> preset, switch FCFS → SJF. Average waiting time drops from 6.67 to 4.00. SJF is provably optimal for average waiting time when bursts are known.</li>
@@ -110,6 +131,7 @@
 <script src="../js/progress.js"></script>
 <script src="../js/quiz.js"></script>
 <script src="../js/lib/scheduling.js"></script>
+<script src="../js/lib/schedeval.js"></script>
 <script src="../js/lib/csv.js"></script>
 <script src="../js/lib/compare.js"></script>
 <script src="../js/lib/share.js"></script>

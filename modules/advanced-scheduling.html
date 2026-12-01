@@ -28,7 +28,7 @@
   <p class="lead">The algorithms in <a href="scheduling.html">Module 7</a> assume that the scheduler knows how long each job will run, that all that matters is average speed, and that there is one CPU. Real systems break all three assumptions. This module covers the answers: queues that <em>learn</em> which jobs are interactive, schedulers that <em>guarantee deadlines</em>, and schedulers that spread work across <em>many cores</em>.</p>
 
   <div class="toc"><strong>On this page</strong>
-    <ul><li><a href="#mlfq">Learning from behavior: feedback queues</a></li><li><a href="#rt">Meeting deadlines: real-time scheduling</a></li><li><a href="#multi">Many cores</a></li><li><a href="#linux">What Linux actually does</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
+    <ul><li><a href="#mlfq">Learning from behavior: feedback queues</a></li><li><a href="#rt">Meeting deadlines: real-time scheduling</a></li><li><a href="#scope">Scheduling threads: contention scope</a></li><li><a href="#multi">Many cores</a></li><li><a href="#linux">What Linux actually does</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
 
   <h2 id="mlfq">Learning from behavior: feedback queues</h2>
   <p>Shortest-job-first gives the best average waiting time, but it needs each job’s run time in advance, which an operating system never has. The <dfn data-term="Multilevel feedback queue (MLFQ)">multilevel feedback queue (MLFQ)</dfn> approximates it by <em>watching what jobs do</em>. A handful of rules are enough:</p>
@@ -159,6 +159,15 @@ for name, edf in (("rate-monotonic", False), ("earliest-deadline-first", True)):
         print(f"{name}: no deadline missed in {HORIZON} ticks")</code></pre>
   </div>
   <p>Deadlines add a sharp edge to the synchronization problems of <a href="synchronization.html">Module 10</a>. If a low-priority task holds a lock that a high-priority task needs, and a medium-priority task then preempts the lock holder, the high-priority task is delayed by a task that is less important than it. This is <dfn data-term="Priority inversion">priority inversion</dfn>, and real-time systems fix it with <em>priority inheritance</em>: the lock holder temporarily runs at the waiter’s priority.</p>
+  <p>The schedulability tests assume a task starts the moment it is released. In a real system there is a delay, the <b>event latency</b>, made of two parts. <b>Interrupt latency</b> is the time from the device's signal to the start of its interrupt handler, and grows whenever the kernel has interrupts switched off. <a href="scheduling.html#dispatch">Dispatch latency</a> is the time to stop the running task and start the newly ready one; it has a <em>conflict</em> phase, waiting for a lower-priority task to leave the kernel or release a resource the new task needs, and a <em>dispatch</em> phase, the context switch itself. A real-time kernel must be <b>preemptible</b>, able to switch tasks even while running kernel code, or the conflict phase can be arbitrarily long. That is what the <code>PREEMPT_RT</code> work brought to Linux.</p>
+
+  <h2 id="scope">Scheduling threads: contention scope</h2>
+  <p>When a program uses threads (<a href="threads.html">Module 8</a>), two schedulers may be involved. In the many-to-one and many-to-many models, a <b>thread library</b> in the process decides which of its user threads runs on the few kernel-level threads it has, and the kernel then schedules those kernel threads. The <dfn data-term="Contention scope">contention scope</dfn> says which threads compete with which:</p>
+  <ul>
+    <li><b>Process contention scope (PCS):</b> a thread competes only with the other threads of the same process, inside the thread library. The kernel never sees the choice, and usually the library just runs the highest-priority user thread, without time slicing between equals.</li>
+    <li><b>System contention scope (SCS):</b> every thread competes with every other thread in the system, and the kernel decides. This is the only possibility with the one-to-one model, which Linux, Windows and macOS all use.</li>
+  </ul>
+  <p>POSIX threads can ask for either, with <code>pthread_attr_setscope(&amp;attr, PTHREAD_SCOPE_SYSTEM)</code> or <code>PTHREAD_SCOPE_PROCESS</code>, but Linux and macOS support only system scope and refuse the other. The idea matters again inside language runtimes: Go's scheduler and Java's virtual threads multiplex many lightweight threads onto a few kernel threads, so a goroutine competes first with other goroutines, process scope in all but name.</p>
 
   <h2 id="multi">Many cores</h2>
   <p>With several CPUs the question changes from “which job next?” to “which job where?”. The usual design gives each core its own run queue, because one shared queue would need a lock that every core fights over. But separate queues can become unbalanced: one core has a backlog while another idles.</p>
