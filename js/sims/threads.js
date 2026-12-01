@@ -1,4 +1,4 @@
-/* Module 8: Amdahl's law and context-switch overhead */
+/* Module 8: Amdahl's law, context-switch overhead and thread-pool sizing */
 (function () {
   "use strict";
   const { h, panel, slider, svg } = OSUI;
@@ -132,5 +132,42 @@
       const S = L.share;
       OSUI.shareControls(p, "switchcost", { q: { ctl: qSl }, s: { ctl: sSl }, n: { ctl: nSl } }, draw);
     }
+  });
+  // ---------- sizing a thread pool ----------
+  OSUI.register("poolsize", (el) => {
+    const p = panel(el, "How many threads should a pool have?",
+      "48 requests arrive at a server. Each one first <b>waits</b> (for a database or the disk, using no CPU) and then <b>computes</b> (needing a core). A pool of worker threads takes requests in order. Change the pool size, the number of cores and how much of each request is waiting.");
+    const o = { n: 48, c: 4, w: 12, N: 4, C: 4 };
+    const mk = (label, key, min, max, fmt) => slider({ label, min, max, value: o[key], format: fmt || ((v) => String(v)), onInput: (v) => { o[key] = v; draw(); } }).el;
+    p.controls.append(mk("Worker threads in the pool", "N", 1, 40), mk("CPU cores", "C", 1, 8), mk("Waiting per request", "w", 0, 24, (v) => `${v} ms`), mk("Computing per request", "c", 1, 12, (v) => `${v} ms`));
+    const chart = h("div", {}), stats = h("div", { "aria-live": "polite" });
+    p.body.append(chart, stats);
+    function draw() {
+      const r = L.poolSim(o.n, o.c, o.w, o.N, o.C), rule = L.poolSizeRule(o.C, o.w, o.c), maxN = 40;
+      const curve = Array.from({ length: maxN }, (_, i) => ({ N: i + 1, t: L.poolSim(o.n, o.c, o.w, i + 1, o.C).makespan }));
+      const W = 640, H = 250, m = { l: 48, r: 16, t: 28, b: 34 };
+      d3.select(chart).selectAll("*").remove();
+      const s = svg(chart, W, H, `Time to finish 48 requests for pools of 1 to ${maxN} threads`);
+      const x = d3.scaleLinear().domain([1, maxN]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, d3.max(curve, (d) => d.t)]).nice().range([H - m.b, m.t]);
+      s.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(10).tickFormat(d3.format("d")));
+      s.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
+      s.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 2).attr("text-anchor", "middle").style("font-size", "12px").text("Worker threads in the pool");
+      s.append("text").attr("x", 4).attr("y", m.t - 14).style("font-size", "12px").text("time to finish (ms)");
+      if (rule <= maxN) {
+        s.append("line").attr("x1", x(rule)).attr("x2", x(rule)).attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--c3)").attr("stroke-dasharray", "5 4").attr("stroke-width", 2);
+        s.append("text").attr("x", Math.min(x(rule) + 4, W - 150)).attr("y", m.t + 12).style("font-size", "11px").style("fill", "var(--c3t)").style("font-weight", 700).text(`rule of thumb: ${rule % 1 ? rule.toFixed(1) : rule} threads`);
+      }
+      s.append("path").attr("d", d3.line().x((d) => x(d.N)).y((d) => y(d.t))(curve)).attr("fill", "none").style("stroke", "var(--c1)").attr("stroke-width", 2.5);
+      s.append("circle").attr("cx", x(o.N)).attr("cy", y(r.makespan)).attr("r", 6).style("fill", "var(--c6)").append("title").text(`${o.N} threads: ${r.makespan} ms`);
+      stats.replaceChildren(h("div", { class: "metrics" },
+        h("div", { class: "metric" }, h("b", { text: `${r.makespan} ms` }), h("span", { text: "to finish all requests" })),
+        h("div", { class: "metric" }, h("b", { text: `${Math.round(r.utilization * 100)}%` }), h("span", { text: "of core time used" })),
+        h("div", { class: "metric" }, h("b", { text: `${r.bound} ms` }), h("span", { text: "best any pool could do" })),
+        h("div", { class: "metric" }, h("b", { text: `${o.N * 8} MiB` }), h("span", { text: "of stack address space (8 MiB per thread)" }))),
+        h("p", { class: "small", text: o.w === 0
+          ? `With no waiting, the work is CPU-bound: ${o.C} thread${o.C === 1 ? "" : "s"} (one per core) already keep${o.C === 1 ? "s" : ""} every core busy, and more only add switching and memory.`
+          : `Rule of thumb: cores × (1 + wait ÷ compute) = ${o.C} × (1 + ${o.w} ÷ ${o.c}) = ${rule % 1 ? rule.toFixed(1) : rule}. With fewer threads, cores sit idle while every thread waits; with more, the finish time stops improving but each extra thread still costs memory and scheduling.` }));
+    }
+    draw();
   });
 })();

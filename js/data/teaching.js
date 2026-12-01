@@ -47,10 +47,11 @@ window.OSData.teaching = {
     misconceptions: [
       ["Twice the cores means twice the speed.", "Amdahl's law: the serial part limits the speedup. With 90% parallel work, no number of cores gives more than 10 times."],
       ["Threads are free to create and switch.", "They are cheaper than processes but not free: stacks, scheduling, cache effects and synchronization all cost."],
-      ["Threads have their own memory.", "Threads in one process share the address space, which is why they can communicate quickly and also why they can corrupt each other's data."]
+      ["Threads have their own memory.", "Threads in one process share the address space, which is why they can communicate quickly and also why they can corrupt each other's data."],
+      ["fork() in a threaded program copies all the threads.", "POSIX copies only the calling thread; locks held by the others stay locked in the child for ever, so the child should exec or exit at once."]
     ],
     demos: [{ title: "Where does the speedup stop?", steps: ["Open Amdahl's law with 90% parallel and 8 cores; ask for the speedup.", "Raise the cores to 1,000 and ask again.", "Move the parallel fraction to 99% and repeat; discuss why shrinking the serial part beats adding cores."], to: { id: "how-much-speedup-can-you-expect" } }],
-    listen: ["Around 10 times is the ceiling at 90%, and about 100 times at 99%. Students should say the money is better spent on the serial part.", "Many processes isolate faults but cost memory and communication; threads share data cheaply but one bug can take everything down.", "Switch cost, contention for shared data and the serial fraction. Bonus: cache effects."]
+    listen: ["Around 10 times is the ceiling at 90%, and about 100 times at 99%. Students should say the money is better spent on the serial part.", "Many processes isolate faults but cost memory and communication; threads share data cheaply but one bug can take everything down.", "Switch cost, contention for shared data and the serial fraction. Bonus: cache effects.", "That the useful pool size grows with the share of time spent waiting, roughly cores × (1 + wait ÷ compute), and that the curve flattens rather than falls beyond it, while memory keeps growing."]
   },
   "synchronization": {
     misconceptions: [

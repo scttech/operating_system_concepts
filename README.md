@@ -77,7 +77,7 @@ python -m http.server 8000      # or: npm run serve
 | 5 | The boot process | Boot stepper (BIOS, UEFI, Secure Boot, with injected failures), editable 512-byte MBR viewer, service start-order scheduler with critical path, chain of trust, C and Python examples for the MBR and for dependency ordering |
 | 6 | Processes | Process state diagram, fork() process tree |
 | 7 | CPU scheduling | FCFS / SJF / SRTF / RR / Priority with Gantt charts and metrics, side-by-side comparison, burst prediction by exponential averaging, a simulated queue that checks Little's law (n = λW) against the M/M/1 formulas |
-| 8 | Threads & parallel performance | Amdahl's law explorer, context-switch overhead |
+| 8 | Threads & parallel performance | Amdahl's law explorer, context-switch overhead, thread-pool sizing against cores and waiting time, C and Python examples for splitting work across threads and for fork() in a threaded program |
 | 9 | Advanced scheduling | Multilevel feedback queue with priority boost, rate-monotonic vs EDF with exact schedulability analysis, multicore work stealing with migration cost, C and Python examples for real-time scheduling and CPU affinity; contention scope (process against system scope) and real-time dispatch latency in the lesson |
 | 10 | Process synchronization | Race-condition lab, bounded-buffer semaphores |
 | 11 | Monitors & readers–writers | Mesa-semantics stepper (if vs while, with random-schedule trials), readers–writers timeline with reader, writer and fair policies and a starvation flag, C and Python examples for condition variables and read-write locks |

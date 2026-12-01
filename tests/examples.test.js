@@ -123,6 +123,7 @@
     raid_parity: { unix: false, lines: raidExpected },
     rsa_toy: { unix: false, lines: rsaExpected },
     buddy_alloc: { unix: false, lines: buddyExpected },
+    fork_threads: { unix: true, lines: () => ["parent before fork: 4 threads", "child after fork: 1 thread", "child: the lock is still taken, and no thread in the child can ever release it", "parent after fork: 4 threads"] },
     io_nonblock: { unix: true, lines: () => ["non-blocking read on an empty pipe: no data yet (EAGAIN)", "select with a 100 ms timeout: nothing ready", "after a write, select says: readable", "read 5 bytes: hello", "after the writer closes, read returns 0 bytes: end of file"] },
     write_ahead_log: { unix: false, lines: () => ["wrote 3 records (A=1, B=2, A=5) to the log", "full log replays to: A=5, B=2 (3 records)", "log cut in the middle of the last record: replays to A=1, B=2 (2 records)", "a flipped bit in the second record is caught by its checksum: replays to A=1, B=0 (1 record)"] },
     inode_links: { unix: true, lines: () => ["created original.txt: link count 1", "after link(): link count 2, same inode: yes", "the symbolic link has its own inode: yes", "after removing the original name: link count 1, data still readable: yes", "the symbolic link now dangles (opening it fails): yes"] }

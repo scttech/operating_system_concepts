@@ -79,12 +79,15 @@ window.OSData = window.OSData || {};
         "Say what threads share and what each one keeps for itself, compared with separate processes.",
         "Compare user-level, kernel-level and hybrid threading models.",
         "Use Amdahl's law to find the speedup limit of a program with a given serial fraction.",
-        "Explain why threads are cheaper to create and switch than processes, and what that costs in safety."
+        "Explain why threads are cheaper to create and switch than processes, and what that costs in safety.",
+        "Choose a thread-pool size for CPU-bound and for waiting-heavy work, and describe fork-join and OpenMP.",
+        "Explain what fork, signals and cancellation mean in a threaded program, and why deferred cancellation and fork-then-exec are the safe patterns."
       ],
       takeaways: [
         "Threads of one process share memory, which makes cooperation easy and bugs easy too.",
         "The serial part of a program limits its speedup, however many cores you add.",
-        "In CPython, the global interpreter lock means threads speed up waiting (I/O) but not pure computation."
+        "In CPython, the global interpreter lock means threads speed up waiting (I/O) but not pure computation.",
+        "Describe tasks and let a pool or runtime manage the threads: one thread per core for computing, more when tasks spend time waiting."
       ],
       reading: [OSTEP("threads-intro", "Concurrency: An Introduction"), OSTEP("threads-api", "Interlude: Thread API"), MAN(7, "pthreads", "POSIX threads overview"), PY("threading")]
     },

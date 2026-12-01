@@ -226,5 +226,10 @@ window.OSData.glossary = [
   ["Consistency semantics","File systems","The rules for when one process's writes to a shared file become visible to others: at once (UNIX), after the writer closes the file (session), or never because shared files cannot change (immutable)."],
   ["Superblock","File systems","The record at the start of a file system that describes it: type, size, block size, where the inodes and free-space records are, and whether it was cleanly unmounted."],
   ["Virtual file system (VFS)","File systems","The kernel layer that gives every file system the same interface, so open, read and write work alike on ext4, NTFS, network shares and /proc."],
-  ["Network File System (NFS)","File systems","A protocol that makes a directory on a server appear in a client's tree; each lookup, read and write becomes a remote call, and clients cache data with close-to-open consistency."]
+  ["Network File System (NFS)","File systems","A protocol that makes a directory on a server appear in a client's tree; each lookup, read and write becomes a remote call, and clients cache data with close-to-open consistency."],
+  ["Thread pool","Threads","A fixed set of worker threads created once, which take tasks from a queue in turn, avoiding the cost of a thread per task and bounding how many run at once."],
+  ["OpenMP","Threads","A standard for C, C++ and Fortran in which the programmer marks code as parallel (for example #pragma omp parallel for) and the compiler and runtime create and manage the threads."],
+  ["Thread cancellation","Threads","Stopping a thread before it finishes: at once (asynchronous, rarely safe) or at the next safe cancellation point (deferred, the POSIX default)."],
+  ["Thread-local storage","Threads","Variables of which each thread has its own copy, lasting as long as the thread, such as errno."],
+  ["Scheduler activation","Threads","A way for the kernel to tell a user-level thread library, through upcalls, that one of its threads is about to block or can resume, so the library can keep its CPUs busy."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

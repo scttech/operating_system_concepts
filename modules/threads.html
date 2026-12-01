@@ -132,6 +132,134 @@ print(f"total = {total} (matches the formula: {total == expected})")</code></pre
   <p>Each context switch costs time without doing useful work. If the quantum is <i>q</i> and a switch costs <i>s</i>, the useful fraction is <code>q / (q + s)</code>. But a longer quantum makes every process wait longer between turns.</p>
   <div data-sim="switchcost"></div>
 
+  <h2 id="implicit">Implicit threading: pools, fork-join and OpenMP</h2>
+  <p>Creating a thread for every task is simple but wasteful: each thread costs time to create and a stack of its own, and a burst of requests can create thousands that then fight over a few cores. Most programs therefore let a library or compiler manage the threads, and describe only the <em>tasks</em>. This is <b>implicit threading</b>.</p>
+  <ul>
+    <li>A <dfn data-term="Thread pool">thread pool</dfn> creates a fixed set of worker threads once. Tasks go into a queue, and each free worker takes the next one. Java's executors, .NET's thread pool and Python's <code>ThreadPoolExecutor</code> (in <code>concurrent.futures</code>) all work this way, and so do most web servers.</li>
+    <li><b>Fork-join</b> splits a problem into subtasks, runs them in parallel and waits for them all, recursively if need be (Java's <code>ForkJoinPool</code>, and the work stealing of <a href="advanced-scheduling.html">Module 9</a> underneath).</li>
+    <li><dfn data-term="OpenMP">OpenMP</dfn> lets a C, C++ or Fortran programmer mark a loop as parallel with one line, <code>#pragma omp parallel for</code>, and the compiler and runtime create the threads and divide the iterations.</li>
+    <li><b>Dispatch queues</b> (Apple's Grand Central Dispatch) and task libraries such as Intel's oneTBB take blocks of code and run them on a pool sized to the machine.</li>
+  </ul>
+  <p>The size of the pool matters. For work that only computes, one thread per core is enough: more threads only switch more. For work that spends time waiting, the pool needs extra threads to keep the cores busy while some wait.</p>
+  <div data-sim="poolsize"></div>
+  <div class="callout"><p><b>Try it:</b> set the waiting time to 0. Beyond 4 threads (one per core) the curve is flat. Now set waiting to 12 ms and computing to 4 ms: each request uses a core only a quarter of the time, so the pool needs about four threads per core, 16 in all, before the curve flattens. Every thread beyond that still costs memory for its stack.</p></div>
+
+  <h2 id="issues">Threading issues</h2>
+  <p>Threads were added to operating systems that were designed for single-threaded processes, and some old system calls do not have an obvious meaning any more.</p>
+  <h3>fork() and exec() in a threaded program</h3>
+  <p>If one thread of a process calls <code>fork()</code>, should the child have every thread, or only the one that called? POSIX says <b>only the caller</b>. That is right when the child will call <code>exec()</code> at once, replacing the whole program anyway, which is what shells and most launchers do. It is dangerous otherwise: the child gets a copy of every lock in the state it had, including locks that another thread was holding at that instant. That thread does not exist in the child, so the lock can never be released, and the child deadlocks the first time it needs it, even inside <code>malloc</code> or <code>printf</code>. Some systems offer a second version of fork that copies every thread; Linux does not.</p>
+  <div class="code-tabs" aria-label="fork with threads example language">
+    <div class="lang-note" data-lang="c"><p><b>Why C is clearer here:</b> the program creates three threads, has one of them take a mutex, and forks. The child counts its threads (one) and finds the mutex still locked. <code>pthread_mutex_trylock</code> is used so the demonstration does not actually deadlock. The rule in comment (4) is the practical advice: after fork in a threaded program, call only <code>exec</code> or <code>_exit</code>. Needs Linux, because it counts threads in <code>/proc/self/task</code>.</p></div>
+    <pre class="code" data-src="examples/fork_threads.c"><code>/* fork() in a program with threads: the child gets only the thread that called fork, and any lock another thread held stays locked.
+ * Needs Linux (it counts threads in /proc). Compile with -pthread. */
+#define _GNU_SOURCE
+#include &lt;dirent.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
+static int holding = 0, release_all = 0;
+
+static int count_threads(void) {
+    int n = 0;
+    DIR *d = opendir("/proc/self/task");
+    for (struct dirent *e; d &amp;&amp; (e = readdir(d));) if (e-&gt;d_name[0] != '.') n++;
+    if (d) closedir(d);
+    return n;
+}
+
+static void wait_for_release(void) {
+    pthread_mutex_lock(&amp;m);
+    while (!release_all) pthread_cond_wait(&amp;cv, &amp;m);
+    pthread_mutex_unlock(&amp;m);
+}
+
+static void *holder(void *arg) {
+    (void)arg;
+    pthread_mutex_lock(&amp;lock);                       /* (1) a second thread takes the lock and keeps it while fork happens */
+    pthread_mutex_lock(&amp;m); holding = 1; pthread_cond_broadcast(&amp;cv); pthread_mutex_unlock(&amp;m);
+    wait_for_release();
+    pthread_mutex_unlock(&amp;lock);
+    return NULL;
+}
+
+static void *idle(void *arg) { (void)arg; wait_for_release(); return NULL; }
+
+int main(void) {
+    pthread_t t[3];
+    pthread_create(&amp;t[0], NULL, holder, NULL);
+    pthread_create(&amp;t[1], NULL, idle, NULL);
+    pthread_create(&amp;t[2], NULL, idle, NULL);
+    pthread_mutex_lock(&amp;m);
+    while (!holding) pthread_cond_wait(&amp;cv, &amp;m);
+    pthread_mutex_unlock(&amp;m);
+    printf("parent before fork: %d threads\n", count_threads());
+    fflush(stdout);
+
+    pid_t pid = fork();                              /* (2) only the calling thread is copied into the child */
+    if (pid == 0) {
+        printf("child after fork: %d thread\n", count_threads());
+        if (pthread_mutex_trylock(&amp;lock) != 0)       /* (3) the copy of the lock is still held, by a thread that does not exist here */
+            printf("child: the lock is still taken, and no thread in the child can ever release it\n");
+        fflush(stdout);
+        _exit(0);                                    /* (4) a child like this should only call exec or exit */
+    }
+    waitpid(pid, NULL, 0);
+    printf("parent after fork: %d threads\n", count_threads());
+    pthread_mutex_lock(&amp;m); release_all = 1; pthread_cond_broadcast(&amp;cv); pthread_mutex_unlock(&amp;m);
+    for (int i = 0; i &lt; 3; i++) pthread_join(t[i], NULL);
+    return 0;
+}</code></pre>
+    <div class="lang-note" data-lang="python"><p><b>The same happens in Python</b>, which is built on the same system call. Python 3.12 and later also print a <code>DeprecationWarning</code> that forking a multi-threaded process may deadlock the child: the warning describes exactly what this program shows. That is why <code>multiprocessing</code> now prefers to start fresh processes (“spawn” or “forkserver”) rather than fork a busy one. Linux only, like the C version; the output is identical.</p></div>
+    <pre class="code" data-src="examples/fork_threads.py"><code>"""fork() in a program with threads: the child gets only the thread that called fork, and any lock another thread held stays locked."""
+import os
+import threading
+
+lock = threading.Lock()
+holding = threading.Event()
+release = threading.Event()
+
+
+def holder():
+    with lock:                                           # (1) a second thread takes the lock and keeps it while fork happens
+        holding.set()
+        release.wait()
+
+
+def idle():
+    release.wait()
+
+
+threads = [threading.Thread(target=holder)] + [threading.Thread(target=idle) for _ in range(2)]
+for t in threads:
+    t.start()
+holding.wait()
+print("parent before fork:", len(os.listdir("/proc/self/task")), "threads", flush=True)
+
+pid = os.fork()                                          # (2) only the calling thread is copied into the child
+if pid == 0:
+    print("child after fork:", len(os.listdir("/proc/self/task")), "thread", flush=True)
+    if not lock.acquire(blocking=False):                 # (3) the copy of the lock is still held, by a thread that does not exist here
+        print("child: the lock is still taken, and no thread in the child can ever release it", flush=True)
+    os._exit(0)                                          # (4) a child like this should only call exec or exit
+os.waitpid(pid, 0)
+print("parent after fork:", len(os.listdir("/proc/self/task")), "threads", flush=True)
+release.set()
+for t in threads:
+    t.join()</code></pre>
+  </div>
+  <h3>Signals</h3>
+  <p>A signal (<a href="processes.html">Module 6</a>) is sent to a <em>process</em>, but only a thread can run the handler. The rules: a <b>synchronous</b> signal, caused by what a thread did (dividing by zero, touching a bad address), goes to that thread. An <b>asynchronous</b> one, from outside (Ctrl+C, <code>kill</code>), goes to any one thread that is not blocking it. Each thread can block signals with <code>pthread_sigmask</code>, and <code>pthread_kill</code> sends a signal to one thread. A common design blocks every signal in every thread except one, which waits for them with <code>sigwait</code> and handles them as ordinary events.</p>
+  <h3>Cancellation</h3>
+  <p>Stopping a thread from outside, <dfn data-term="Thread cancellation">thread cancellation</dfn>, has two forms. <b>Asynchronous</b> cancellation stops the target at once, wherever it is, even half-way through updating a data structure or holding a lock, so it is rarely safe. <b>Deferred</b> cancellation, the default in POSIX threads, only sets a flag; the target stops at the next <b>cancellation point</b>, a call such as <code>read</code> or <code>pthread_testcancel</code> where it is known to be safe, and cleanup handlers release what it holds. Java's <code>interrupt()</code> and C#'s cancellation tokens follow the deferred idea: ask, and let the thread decide when to stop.</p>
+  <h3>Thread-local storage and scheduler activations</h3>
+  <p>Threads share global variables, but sometimes each thread needs its own copy, such as a transaction id or the <code>errno</code> of its last failed call. <dfn data-term="Thread-local storage">Thread-local storage</dfn> provides this (<code>_Thread_local</code> in C, <code>threading.local</code> in Python). Unlike a local variable it lasts for the life of the thread and is visible to every function it calls.</p>
+  <p>In the many-to-many model, a user-level thread library maps many threads onto a few kernel-scheduled entities, often called <b>lightweight processes</b>. The library must learn when one of them is about to block, or it will lose a CPU without knowing. <dfn data-term="Scheduler activation">Scheduler activations</dfn> solve this with <b>upcalls</b>: the kernel calls into the library to say “this thread is about to block; here is a fresh entity to run another one”, and again when the blocked thread can resume. The same coordination problem reappears in language runtimes such as Go's, which multiplex goroutines onto kernel threads (see contention scope in <a href="advanced-scheduling.html#scope">Module 9</a>).</p>
+
   <div class="callout"><p><b>Practice the calculations:</b> <a href="../pages/problems.html#topic=amdahl">Amdahl's law problems</a> (random problems with worked solutions).</p></div>
 
   <div class="callout"><p><b>Try it on a real computer:</b> <a href="../labs/02-threads.html">Lab 2: threads, races and the GIL</a>.</p></div>
@@ -165,6 +293,7 @@ print(f"total = {total} (matches the formula: {total == expected})")</code></pre
 <script src="../js/progress.js"></script>
 <script src="../js/quiz.js"></script>
 <script src="../js/lib/misc.js"></script>
+<script src="../js/lib/threadpool.js"></script>
 <script src="../js/lib/share.js"></script>
 <script src="../js/sims/threads.js"></script>
 </body>

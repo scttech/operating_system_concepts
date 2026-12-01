@@ -30,7 +30,8 @@ window.OSData.prompts = {
   "threads": [
     { k: "try", text: "Set the parallel fraction to 90% and slide the core count up. At what point would you stop paying for more cores? Now try 99%.", to: { id: "how-much-speedup-can-you-expect" }, label: "Amdahl's law" },
     { k: "discuss", text: "A web server could be one process with many threads or many processes with one thread each. Which would you choose for a service that must survive a bug in one request handler, and what does it cost?" },
-    { k: "write", text: "Explain, to a friend who knows programming but not operating systems, why a program with twice as many threads is not twice as fast.", to: { id: "the-price-of-switching" }, label: "The price of switching" }
+    { k: "write", text: "Explain, to a friend who knows programming but not operating systems, why a program with twice as many threads is not twice as fast.", to: { id: "the-price-of-switching" }, label: "The price of switching" },
+    { k: "try", text: "In the pool-sizing simulator, find the smallest pool that gets within a few milliseconds of the best time for three settings of waiting and computing. Does the rule of thumb predict it each time?", to: { id: "implicit" }, label: "Pool-sizing simulator" }
   ],
   "synchronization": [
     { k: "try", text: "Run the race simulator with no protection several times. Explain, step by step, how two threads each adding 1 can leave the counter 1 higher instead of 2.", to: { id: "the-race-condition" }, label: "Race simulator" },

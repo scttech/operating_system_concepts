@@ -9,7 +9,7 @@
  */
 (function (root, factory) {
   const deps = typeof module === "object" && module.exports
-    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem", "schedeval", "iosys", "fsys"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
+    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem", "schedeval", "iosys", "fsys", "threadpool"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
     : root.OSLib;
   const api = factory(deps);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -491,7 +491,25 @@
     }
   };
 
-  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames, burst, little, buffering, bitmap };
+  // ---------- 18. Thread-pool size ----------
+  const poolsize = {
+    title: "Thread-pool size", module: "threads",
+    random(rng, level) {
+      const compute = pick(rng, [2, 4, 5, 10, 20]), ratio = level === 1 ? pick(rng, [0, 1, 2, 3]) : pick(rng, [0.5, 1, 1.5, 2, 3, 4, 9]);
+      return { cores: pick(rng, level === 1 ? [2, 4, 8] : [4, 8, 16, 32]), compute, wait: compute * ratio };
+    },
+    build({ cores, compute, wait }) {
+      const n = L.poolSizeRule(cores, wait, compute);
+      return { title: "Sizing a thread pool", answerType: "number", answer: n, answerText: fmt(n, n % 1 ? 1 : 0), tolerance: 0.05, unit: "threads",
+        prompt: `<p>A server has <b>${cores} cores</b>. Each request spends <b>${wait} ms</b> waiting for a database (using no CPU) and <b>${compute} ms</b> computing. Using the rule of thumb, how many worker threads should its pool have to keep every core busy?</p>`,
+        steps: ["Rule of thumb: threads = cores × (1 + wait ÷ compute). While some threads wait, the others must be able to fill every core.",
+          `= ${cores} × (1 + ${wait} ÷ ${compute}) = ${cores} × ${fmt(1 + wait / compute, (1 + wait / compute) % 1 ? 2 : 0)} = <b>${fmt(n, n % 1 ? 1 : 0)}</b> threads.`,
+          wait === 0 ? "With no waiting the work is CPU-bound: one thread per core, and more would only add switching." : "More threads than this do not finish the work sooner; they only cost memory and scheduling."],
+        hint: "Each thread keeps a core busy only for compute ÷ (wait + compute) of its time." };
+    }
+  };
+
+  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames, burst, little, buffering, bitmap, poolsize };
   const kindList = Object.entries(KINDS).map(([id, k]) => ({ id, title: k.title, module: k.module }));
 
   const isKind = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);   // own properties only: "constructor" and "__proto__" are not problem kinds
