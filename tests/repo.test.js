@@ -171,8 +171,24 @@
       new Function("location", /<script>([\s\S]*?)<\/script>/.exec(html)[1])({ search: "?q=x", hash: "#p=disk:48213:2", replace: (u) => { went = u; } });
       assert.equal(went, "pages/" + n + ".html?q=x#p=disk:48213:2", n + ": query and hash survive");
     });
+    // Old numbered module addresses: each points at a real module page, and none hides one.
+    const legacy = Object.entries(r.LEGACY_MODULE_PAGES), modulePages = fs.readdirSync(path.join(ROOT, "modules")).map((f) => f.replace(/\.html$/, ""));
+    assert.ok(legacy.length >= 50, "every numbered address ever used is listed");
+    legacy.forEach(([old, id]) => {
+      assert.ok(/^\d\d-[a-z-]+$/.test(old) && modulePages.includes(id), `${old} -> ${id}: a numbered name, pointing at an existing page`);
+      assert.notOk(modulePages.includes(old), `${old} is not also a real page`);
+    });
+    assert.equal(r.LEGACY_MODULE_PAGES["06-scheduling"], "scheduling");
+    assert.equal(r.LEGACY_MODULE_PAGES["04-scheduling"], "scheduling", "the oldest numbering too");
+    assert.equal(r.LEGACY_MODULE_PAGES["04-cryptography"], "crypto");
+    let went = null;
+    new Function("location", /<script>([\s\S]*?)<\/script>/.exec(r.stub("06-scheduling", "scheduling.html"))[1])({ search: "", hash: "#simulator", replace: (u) => { went = u; } });
+    assert.equal(went, "scheduling.html#simulator", "a module redirect keeps the #section");
     const out = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "redir-"));
-    try { assert.equal(r.write(out).length, names.length); assert.ok(fs.existsSync(path.join(out, "problems.html"))); } finally { fs.rmSync(out, { recursive: true, force: true }); }
+    try {
+      assert.equal(r.write(out).length, names.length + legacy.length);
+      assert.ok(fs.existsSync(path.join(out, "problems.html")) && fs.existsSync(path.join(out, "modules", "13-memory.html")));
+    } finally { fs.rmSync(out, { recursive: true, force: true }); }
     assert.ok(/build-redirects.js/.test(read(".github", "workflows", "pages.yml")), "the deploy workflow writes them");
     assert.ok(/cp -r .* pages /.test(read(".github", "workflows", "pages.yml")), "and ships pages/");
   });

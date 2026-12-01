@@ -26,8 +26,8 @@
   <p class="eyebrow">Hands-on with Docker · Lab 2</p>
   <h1>Processes and namespaces</h1>
   <p class="lead">A container is not a machine: it is ordinary processes that the kernel has given a restricted <em>view</em> of the system. See that view from inside and outside, and build a piece of it yourself.</p>
-  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/05-processes.html">Module 5 Processes</a>, <a href="../modules/19-virtualization.html">Module 19 Virtualization &amp; Containers</a></span></div>
-  <p><b>Concept link:</b> <a href="../modules/05-processes.html">Module 5</a> explains what a process is and how <code>fork</code> creates one; the <a href="../modules/19-virtualization.html#containers">containers section of Module 19</a> introduces namespaces and control groups. This lab lets you see them on a real kernel.</p>
+  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/processes.html">Module 6 Processes</a>, <a href="../modules/virtualization.html">Module 20 Virtualization &amp; Containers</a></span></div>
+  <p><b>Concept link:</b> <a href="../modules/processes.html">Module 6</a> explains what a process is and how <code>fork</code> creates one; the <a href="../modules/virtualization.html#containers">containers section of Module 20</a> introduces namespaces and control groups. This lab lets you see them on a real kernel.</p>
 
   <h2>What you will learn</h2>
   <ul>
@@ -100,7 +100,7 @@ root                22149               22128               2                   
     </li>
     <li>
       <h3>Why PID 1 is special</h3>
-      <p>In Linux, PID 1 is the <b>init</b> process: the ancestor of all others. The kernel gives it two special duties and one special protection: it adopts <em>orphans</em> (processes whose parent died), it is expected to collect (“reap”) finished children, and signals sent to it are ignored unless the program has asked to handle them. The program you start in a container is PID 1 of that container, so it inherits these duties whether it expects them or not. <a href="../modules/05-processes.html#creating-processes-fork-exec-wait">Module 5</a> describes parents and children; a later lab in this guide (Lab 6) returns to what goes wrong when PID 1 is not ready for the job.</p>
+      <p>In Linux, PID 1 is the <b>init</b> process: the ancestor of all others. The kernel gives it two special duties and one special protection: it adopts <em>orphans</em> (processes whose parent died), it is expected to collect (“reap”) finished children, and signals sent to it are ignored unless the program has asked to handle them. The program you start in a container is PID 1 of that container, so it inherits these duties whether it expects them or not. <a href="../modules/processes.html#creating-processes-fork-exec-wait">Module 6</a> describes parents and children; a later lab in this guide (Lab 6) returns to what goes wrong when PID 1 is not ready for the job.</p>
     </li>
     <li>
       <h3>Build a PID namespace by hand</h3>

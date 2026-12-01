@@ -14,7 +14,7 @@
     $("stats").textContent = `${s.total} cards in this set: ${s.known} known, ${s.learning} still learning (${s.boxes[0]} new or missed, ${s.boxes[1]} seen once, ${s.boxes[2]} nearly there).`;
   }
   function where(term) {
-    const e = (OSData.glossaryIndex || {})[term], m = e && e[0] && OSData.modules.find((x) => x.n === e[0].m);
+    const e = (OSData.glossaryIndex || {})[term], m = e && e[0] && OSData.moduleById(e[0].m);
     if (!m) return null;
     return h("a", { href: base + `modules/${m.slug}.html${e[0].kind === "dfn" ? "#" + e[0].id : ""}`, text: `Module ${m.n}: ${m.title}` });
   }

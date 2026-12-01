@@ -4,7 +4,7 @@
   const { h, fill } = OSUI;
   const L = OSLib;
   const kinds = L.problemKinds, byId = Object.fromEntries(kinds.map((k) => [k.id, k]));
-  const mods = Object.fromEntries(OSData.modules.map((m) => [m.n, m]));
+  const mods = Object.fromEntries(OSData.modules.map((m) => [m.id, m]));
   const host = document.getElementById("problem"), topicSel = document.getElementById("topic"), levelSel = document.getElementById("level"), newBtn = document.getElementById("new"), scoreEl = document.getElementById("score");
 
   topicSel.append(h("option", { value: "any", text: "Any topic (random)" }), ...kinds.map((k) => h("option", { value: k.id, text: k.title })));

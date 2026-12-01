@@ -9,12 +9,22 @@
 
   QUnit.module("content data");
 
-  QUnit.test("Modules are numbered sequentially from 1 with unique slugs", (assert) => {
+  // Ids that have been published. Links from outside the site use them (modules/<id>.html), so one may be added here but never removed or renamed.
+  const PUBLISHED_IDS = ["fundamentals", "security", "security-depth", "crypto", "boot", "processes", "scheduling", "threads", "advanced-scheduling", "synchronization",
+    "monitors", "deadlocks", "ipc", "memory", "virtual-memory", "disk-io", "file-systems", "storage-reliability", "os-landscape", "virtualization"];
+
+  QUnit.test("Modules have permanent ids, and their numbers come from the reading order", (assert) => {
     assert.ok(D.modules.length >= 11);
-    D.modules.forEach((m, i) => assert.equal(m.n, i + 1, `module ${i + 1} has n=${m.n}`));
-    assert.equal(new Set(D.modules.map((m) => m.slug)).size, D.modules.length, "slugs unique");
-    D.modules.forEach((m) => assert.ok(m.slug.startsWith(String(m.n).padStart(2, "0") + "-"), `${m.slug} is prefixed with its number`));
+    const ids = D.modules.map((m) => m.id);
+    assert.equal(new Set(ids).size, ids.length, "ids unique");
+    ids.forEach((id) => assert.ok(/^[a-z][a-z0-9-]{1,39}$/.test(id), `${id}: lower-case letters, digits and hyphens`));
+    assert.deepEqual(PUBLISHED_IDS.filter((id) => !ids.includes(id)), [], "no published id has been removed or renamed (outside links depend on them)");
+    D.modules.forEach((m, i) => assert.equal(m.n, i + 1, `${m.id} is Module ${i + 1}`));
+    assert.deepEqual(D.modules.map((m) => m.id), D.readingOrder, "numbered in reading order");
+    D.modules.forEach((m) => assert.equal(m.slug, m.id, `${m.id}: the page is modules/${m.id}.html`));
     assert.ok(D.modules.every((m) => m.title && m.summary && m.tags.length), "every module has title, summary and tags");
+    assert.equal(D.moduleById("scheduling").title, "CPU Scheduling");
+    assert.equal(D.moduleById("nope"), undefined);
   });
 
   QUnit.test("Parts: every module is in exactly one part, in a stated reading order", (assert) => {
@@ -22,18 +32,18 @@
     assert.equal(new Set(D.parts.map((p) => p.id)).size, D.parts.length, "part ids unique");
     D.parts.forEach((p) => assert.ok(/^[a-z]+$/.test(p.id) && p.title && p.blurb.length > 20 && p.modules.length >= 2, `part ${p.id} is complete`));
     const flat = D.parts.flatMap((p) => p.modules);
-    assert.deepEqual([...flat].sort((a, b) => a - b), D.modules.map((m) => m.n), "each module appears once, and none is missing");
+    assert.deepEqual([...flat].sort(), D.modules.map((m) => m.id).sort(), "each module appears once, and none is missing");
     assert.deepEqual(D.readingOrder, flat);
-    assert.equal(D.partOf(10).part.id, "concurrency");
-    assert.deepEqual([D.partOf(10).index, D.partOf(10).of, D.partOf(10).number], [2, 4, 3]);
-    assert.equal(D.partOf(99), null);
-    assert.ok(D.readingOrder.indexOf(1) === 0, "the course starts with Module 1");
+    assert.equal(D.partOf("monitors").part.id, "concurrency");
+    assert.deepEqual([D.partOf("monitors").index, D.partOf("monitors").of, D.partOf("monitors").number], [2, 4, 3]);
+    assert.equal(D.partOf("nope"), null);
+    assert.ok(D.readingOrder.indexOf("fundamentals") === 0, "the course starts with the fundamentals");
   });
 
   QUnit.test("Study aids: every module has objectives, takeaways and working-looking free reading links", (assert) => {
-    assert.deepEqual(Object.keys(D.study).map(Number).sort((a, b) => a - b), D.modules.map((m) => m.n), "one entry per module, no extras");
+    assert.deepEqual(Object.keys(D.study).sort(), D.modules.map((m) => m.id).sort(), "one entry per module, keyed by id, no extras");
     D.modules.forEach((m) => {
-      const st = D.study[m.n];
+      const st = D.study[m.id];
       assert.ok(st.objectives.length >= 3 && st.objectives.length <= 6, `module ${m.n} has 3 to 6 objectives`);
       assert.ok(st.takeaways.length >= 3 && st.takeaways.length <= 5, `module ${m.n} has 3 to 5 takeaways`);
       assert.ok(st.reading.length >= 2, `module ${m.n} has further reading`);
@@ -52,7 +62,7 @@
     assert.ok(sc.length >= 12);
     assert.equal(new Set(sc.map((x) => x.id)).size, sc.length, "ids unique");
     sc.forEach((x) => {
-      assert.ok(D.modules.some((m) => m.n === x.mod), `${x.id}: real module`);
+      assert.ok(D.modules.some((m) => m.id === x.mod), `${x.id}: real module`);
       assert.equal(x.options.length, 4, `${x.id}: four options`);
       assert.equal(x.notes.length, 4, `${x.id}: a note for every option`);
       assert.ok(Number.isInteger(x.answer) && x.answer >= 0 && x.answer < 4, `${x.id}: valid answer`);
@@ -83,7 +93,7 @@
     const stems = new Set();
     D.quizzes.forEach((q, i) => {
       const id = `#${i} (module ${q.mod})`;
-      assert.ok(D.modules.some((m) => m.n === q.mod), `${id} refers to a real module`);
+      assert.ok(D.modules.some((m) => m.id === q.mod), `${id} refers to a real module`);
       assert.ok(Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.length <= 5, `${id} has 2–5 choices`);
       assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length, `${id} answer index in range`);
       assert.equal(new Set(q.choices).size, q.choices.length, `${id} has no duplicate choices`);
@@ -94,7 +104,7 @@
   });
 
   QUnit.test("Every module has at least 6 questions", (assert) => {
-    D.modules.forEach((m) => assert.ok(D.quizzes.filter((q) => q.mod === m.n).length >= 6, `module ${m.n}`));
+    D.modules.forEach((m) => assert.ok(D.quizzes.filter((q) => q.mod === m.id).length >= 6, `module ${m.n}`));
   });
 
   QUnit.test("Glossary terms are unique and defined", (assert) => {
@@ -192,13 +202,13 @@
     QUnit.test("Index entries are well formed and ordered (definitions first, then by module)", (assert) => {
       Object.entries(gen.buildIndex().index).forEach(([term, entries]) => {
         entries.forEach((e) => {
-          assert.ok(D.modules.some((m) => m.n === e.m), `${term}: module ${e.m} exists`);
+          assert.ok(D.modules.some((m) => m.id === e.m), `${term}: module ${e.m} exists`);
           if (e.kind === "dfn") assert.equal(e.id, `term-${gen.slug(term)}`, `${term}: anchor id`);
         });
         const kinds = entries.map((e) => e.kind), firstMention = kinds.indexOf("mention");
         assert.ok(firstMention === -1 || kinds.slice(firstMention).every((k) => k === "mention"), `${term}: definitions come before plain mentions`);
-        const dfns = entries.filter((e) => e.kind === "dfn").map((e) => e.m);
-        assert.deepEqual(dfns, dfns.slice().sort((a, b) => a - b), `${term}: definitions in module order`);
+        const dfns = entries.filter((e) => e.kind === "dfn").map((e) => D.readingOrder.indexOf(e.m));
+        assert.deepEqual(dfns, dfns.slice().sort((a, b) => a - b), `${term}: definitions in reading order`);
       });
     });
 

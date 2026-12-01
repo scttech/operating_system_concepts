@@ -45,8 +45,8 @@
       assert.ok(["Beginner", "Intermediate"].includes(l.level), `${l.slug}: level`);
       const meta = doc.querySelector(".lab-meta").textContent;
       assert.ok(meta.includes(`About ${l.minutes} minutes`) && meta.includes(l.level), `${l.slug}: the page states the time and level`);
-      assert.ok(l.related.length >= 1 && l.related.every((n) => D.modules.some((m) => m.n === n)), `${l.slug}: related modules exist`);
-      l.related.forEach((n) => { const m = D.modules.find((x) => x.n === n); assert.ok(doc.querySelector(`a[href^="../modules/${m.slug}.html"]`), `${l.slug}: links to Module ${n}`); });
+      assert.ok(l.related.length >= 1 && l.related.every((id) => D.modules.some((m) => m.id === id)), `${l.slug}: related modules exist`);
+      l.related.forEach((id) => { const m = D.moduleById(id); assert.ok(doc.querySelector(`a[href^="../modules/${m.slug}.html"]`), `${l.slug}: links to ${id}`); });
       assert.ok(l.needs.every((n) => n < l.n), `${l.slug}: prerequisites come earlier`);
       assert.ok(l.summary.length > 60);
     });

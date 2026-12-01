@@ -5,7 +5,7 @@ terms. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 **Things worth knowing when you update a course that links to this site**
 
-* **Module numbers follow the course order.** Module 1 is first and Module 19 is last, and the page address starts with the same number (for example `modules/05-processes.html`). If a module is ever added or moved, the numbers after it change with it.
+* **Link to modules by address, not by number.** Each module's page address is permanent and has no number in it (for example `modules/processes.html`), so links in your course materials keep working. Module numbers follow the course order (Module 1 is first) and can change when a module is added or moved, so a sentence such as "read Module 6" may need updating; the address never does.
 * **Quiz progress is tied to the wording of a question.** Learners' saved results are stored against a short fingerprint of each question's text.
   If a question's wording is edited, that one question counts as unanswered again for learners who had answered it. Changes of this kind are
   marked **(resets saved progress for that item)** below.
@@ -16,11 +16,13 @@ terms. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 ## [Unreleased]
 
 ### Changed
-- **Modules renumbered in course order.** The numbers used to be the order the modules were written; they now run 1 to 19 in the order a learner reads them (Security in depth is Module 3 and The boot process is Module 4, for example). Page addresses changed to match.
+- **Modules have permanent addresses.** Each module now has a short id that is also its page address (for example `modules/scheduling.html`), and every quiz, study aid, path and saved-progress record refers to modules by that id. Module numbers come from the reading order alone, so reordering the course no longer changes any address. The old numbered addresses (from every numbering the site has used) redirect to the new ones on the published site. Saved progress from before this change is converted automatically. Links to a module's teaching notes are now `teaching.html#module-<id>`.
+- **Modules renumbered in course order.** The numbers used to be the order the modules were written; they now run 1 to 20 in the order a learner reads them (Security in depth is Module 3 and The boot process is Module 5, for example). Page addresses changed to match. Adding Module 4 moved the old Modules 4 to 19 up by one.
 - **Tidier source tree:** the site-level pages now live in `pages/`, leaving only `index.html` and `404.html` at the top. Old addresses redirect on the published site.
 - **Interface polish:** the theme switch is now an icon button (a moon in light mode, a sun in dark mode) with a label that says what it will do, and it follows the system setting until you choose; the home page Parts fold and unfold (with Expand all and Collapse all, remembered in your browser, and always open when printing or when a link points at one); and the home page links to the Hands-on labs.
 
 ### Added
+- **Module 4: Cryptography & Network Security** (new): hashes and MACs, symmetric and public-key encryption, digital signatures, certificates and TLS, port scans, denial of service, firewalls and intrusion detection. Three simulations (toy RSA with square-and-multiply steps and signatures, a certificate-chain checker including a machine in the middle, and a firewall seen through a port scan), C and Python RSA examples, 9 quiz questions, 14 glossary terms, an RSA practice-problem generator and a place on the Security study path. Existing practice-problem links are unchanged.
 - **Shareable simulation setups**: a "Copy link to this setup" button on 22 simulations (schedulers, page replacement, disk, Banker's, paging, memory allocation, Amdahl's law, RAID, SSD wear, journaling, the stack-overflow demo and more). Opening the link restores the setup; invalid or oversized links are ignored.
 - **Hands-on with Docker** (optional): `handson/` with an overview, a troubleshooting page, a short appendix on Windows containers and Labs 0 to 8 (the big idea: containers share a kernel; a tour of Linux distributions; processes and namespaces; resource limits with cgroups; filesystems; system calls with `strace`; init, signals and zombies; booting xv6 under an emulator; exploring other operating systems with a verified OpenBSD boot, an honest feasibility list and a worksheet), each with real example output and knowledge checks.
 - **Search** now also finds study paths, discussion prompts, teaching notes and the study tools and handouts pages.
@@ -30,9 +32,9 @@ terms. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 - **Printable handouts** (`handouts.html`): a study guide with check-off objectives, a quiz worksheet, a matching answer key (print it separately), and a glossary sheet, for any choice of modules. The cheat sheet now prints in two columns.
 - **Printing**: a print stylesheet (black on white, no menus or controls, only the chosen code language, tables and code kept whole, link addresses spelled out) and a friendly 404 page that works from any folder. Every page now carries link-preview tags (title, description and the logo) so shared links look right.
 - **Module 3, Security in Depth** (part: Foundations): a stack-frame simulator showing how an overflow reaches the return address and what a canary, non-executable memory, ASLR and an information leak each change; password-guessing time estimates and a salted, repeated hashing demo; and STRIDE threat-modeling exercises for three small systems. Two C and Python examples (a simulated stack frame, password hashing with its own SHA-256).
-- **Module 17, Storage Reliability** (part: Memory and storage): RAID 0, 1, 5, 6 and 10 with failing disks, XOR parity and rebuilding, rebuild-risk estimates, SSD write amplification and wear, and a journaling simulator that crashes at every step. Two C and Python examples (XOR parity and a write-ahead log).
-- **Eight more operating systems** in the Module 18 compare tool and family tree: HarmonyOS, Fuchsia, Solaris and illumos, OpenBSD, z/VM, z/TPF, Plan 9 and MINIX 3, with five new quick comparisons and a short section on what each shows best.
-- Module 18 has four new quiz questions.
+- **Module 18, Storage Reliability** (part: Memory and storage): RAID 0, 1, 5, 6 and 10 with failing disks, XOR parity and rebuilding, rebuild-risk estimates, SSD write amplification and wear, and a journaling simulator that crashes at every step. Two C and Python examples (XOR parity and a write-ahead log).
+- **Eight more operating systems** in the Module 19 compare tool and family tree: HarmonyOS, Fuchsia, Solaris and illumos, OpenBSD, z/VM, z/TPF, Plan 9 and MINIX 3, with five new quick comparisons and a short section on what each shows best.
+- Module 19 has four new quiz questions.
 - `CONTRIBUTING.md`: how to report a problem, how to run the tests (including the glibc check that CI effectively performs), the generated files to
   refresh, and what a good change looks like.
 - Issue forms for a content problem, a bug and a topic request, and a pull-request checklist.
@@ -57,8 +59,8 @@ First complete release.
 - More than 40 interactive d3 simulations with playback controls where they help: scheduler, page replacement, disk arm, Amdahl, race condition,
   bounded buffer, Banker's algorithm, dining philosophers, page-table walk with a TLB, pipes and message queues, namespaces, control groups,
   VM exits, boot stages, service start order, multilevel feedback queue, real-time scheduling, work stealing, and more.
-- Side-by-side comparison of two schedulers (Module 6) and two page-replacement policies (Module 14).
-- Results tables in Modules 6, 15 and 8 can be copied or downloaded as CSV.
+- Side-by-side comparison of two schedulers (Module 7) and two page-replacement policies (Module 15).
+- Results tables in Modules 7, 16 and 9 can be copied or downloaded as CSV.
 
 ### Code in C and Python
 - 18 lesson examples, each in C and Python with the same numbered comments and identical output. Both versions are compiled and run by the tests.

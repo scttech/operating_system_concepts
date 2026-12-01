@@ -28,7 +28,7 @@
     const buttons = [];
     let answered = false;
     const explain = h("div", { class: "explain", hidden: true, role: "status" });
-    const modTitle = (window.OSData.modules.find((m) => m.n === q.mod) || {}).title;
+    const mod = window.OSData.moduleById ? window.OSData.moduleById(q.mod) : null, modTitle = mod && mod.title;
 
     function reveal(chosen) {
       if (answered && chosen !== null) return;
@@ -58,7 +58,7 @@
     return h("div", { class: "q" },
       h("p", { class: "stem", id: stemId },
         `${idx + 1}. ${q.q} `,
-        opts.showModule && modTitle ? h("span", { class: "meta", text: `(Module ${q.mod}: ${modTitle})` }) : null),
+        opts.showModule && modTitle ? h("span", { class: "meta", text: `(Module ${mod.n}: ${modTitle})` }) : null),
       list, revealBtn, explain);
   }
 
@@ -89,8 +89,8 @@
   });
 
   document.querySelectorAll("[data-quiz]").forEach((el) => {
-    const n = +el.dataset.quiz;
-    const qs = (window.OSData.quizzes || []).filter((q) => q.mod === n);
+    const id = el.dataset.quiz;
+    const qs = (window.OSData.quizzes || []).filter((q) => q.mod === id);
     el.classList.add("quiz");
     render(el, qs, {});
   });

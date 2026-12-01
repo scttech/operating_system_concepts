@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 4: Cryptography and Network Security — OS Concepts</title>
+<meta name="description" content="Hashes, symmetric and public-key encryption, digital signatures, certificates and TLS, and how an operating system defends itself on a network: firewalls, port scans, denial of service and intrusion detection.">
+<!-- social:start -->
+<link rel="canonical" href="https://scttech.github.io/operating_system_concepts/modules/crypto.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Operating System Concepts">
+<meta property="og:title" content="Module 4: Cryptography and Network Security — OS Concepts">
+<meta property="og:description" content="Hashes, symmetric and public-key encryption, digital signatures, certificates and TLS, and how an operating system defends itself on a network: firewalls, port scans, denial of service and intrusion detection.">
+<meta property="og:url" content="https://scttech.github.io/operating_system_concepts/modules/crypto.html">
+<meta property="og:image" content="https://scttech.github.io/operating_system_concepts/images/logo-hero.jpg">
+<meta property="og:image:width" content="1000">
+<meta property="og:image:height" content="563">
+<meta property="og:image:alt" content="Operating System Concepts: Learn, Practice, Explore">
+<meta name="twitter:card" content="summary_large_image">
+<!-- social:end -->
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+</head>
+<body data-root="../" data-module="crypto">
+<main>
+  <p class="eyebrow">Module 4</p>
+  <h1>Cryptography &amp; Network Security</h1>
+  <p class="lead"><a href="security.html">Module 2</a> and <a href="security-depth.html">Module 3</a> protected a single machine: who may touch which file, and what happens when a program has a bug. As soon as a computer talks to a network, two new questions appear. <em>How do I keep data secret and unaltered on wires I do not control?</em> And <em>how do I keep strangers out of services I never meant to offer?</em> Cryptography answers the first; firewalls and monitoring answer the second.</p>
+
+  <div class="toc"><strong>On this page</strong>
+    <ul><li><a href="#where">Where an operating system uses cryptography</a></li><li><a href="#hashes">Hashes: detecting change</a></li><li><a href="#symmetric">Symmetric encryption: one shared key</a></li><li><a href="#publickey">Public-key cryptography</a></li><li><a href="#signatures">Signatures and certificates</a></li><li><a href="#tls">Putting it together: TLS</a></li><li><a href="#network">Network threats</a></li><li><a href="#firewall">Firewalls</a></li><li><a href="#detect">Detecting and recording attacks</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
+
+  <h2 id="where">Where an operating system uses cryptography</h2>
+  <p>Cryptography is not only something web browsers do. A modern operating system relies on it in many places, often without the user noticing:</p>
+  <ul>
+    <li><b>Starting up.</b> Secure Boot checks a signature on each boot stage before running it (<a href="boot.html">Module 5</a>).</li>
+    <li><b>Updates and software.</b> Package managers such as <code>apt</code> and <code>dnf</code>, and the Windows and macOS update services, refuse a package whose signature does not check out, so a hacked download mirror cannot slip in malware.</li>
+    <li><b>Passwords.</b> The system stores a salted, slow hash, never the password (<a href="security-depth.html">Module 3</a>).</li>
+    <li><b>Disks.</b> Full-disk encryption (BitLocker on Windows, FileVault on macOS, LUKS on Linux) makes a stolen laptop's disk unreadable without the key.</li>
+    <li><b>Every network connection worth protecting:</b> web pages, mail, remote logins with SSH and virtual private networks.</li>
+  </ul>
+  <p>The building blocks are few: <b>hashes</b>, <b>symmetric encryption</b>, <b>public-key cryptography</b> and <b>signatures</b>. Each solves one problem and leaves another, which is why real systems combine them.</p>
+
+  <h2 id="hashes">Hashes: detecting change</h2>
+  <p>A <dfn data-term="Cryptographic hash function">cryptographic hash function</dfn> such as SHA-256 turns input of any size into a short fixed-size value, the <em>digest</em>. It is designed so that nobody can work backwards from a digest to the input, and nobody can find two different inputs with the same digest. Change one bit of the input and about half the bits of the digest change.</p>
+  <p>A hash alone proves that data has not changed <em>by accident</em>, which is why download pages list SHA-256 sums. It does not stop a deliberate attacker, who can change the file <em>and</em> the published sum. Mixing a secret key into the hash gives a <dfn data-term="Message authentication code (MAC)">message authentication code (MAC)</dfn>: only someone who knows the key can produce the right value, so a valid MAC shows the message came from a key holder and was not altered.</p>
+
+  <h2 id="symmetric">Symmetric encryption: one shared key</h2>
+  <p>In <dfn data-term="Symmetric encryption">symmetric encryption</dfn> the same secret key both locks and unlocks the data. The standard today is AES, with keys of 128 or 256 bits. It is fast: processors have instructions just for it, so a disk or a network link can be encrypted at full speed. That is why the bulk of all encrypted data, on disks and on the wire, uses a symmetric cipher.</p>
+  <p>Its weakness is the key itself. Both sides must already share it, and must have agreed on it without anyone listening. On a network of strangers that is the hard part: a web server cannot meet every visitor in advance. And with one key per pair of people, 1,000 people would need about half a million keys. Public-key cryptography solves exactly this.</p>
+
+  <h2 id="publickey">Public-key cryptography</h2>
+  <p><dfn data-term="Public-key cryptography">Public-key cryptography</dfn> gives each party a <em>pair</em> of keys that work together. The <b>public key</b> can be published anywhere. The <b>private key</b> never leaves its owner. What one key locks, only the other unlocks. So anyone can encrypt a message to you with your public key, and only you can read it; and anything you transform with your private key, everyone can check with your public key.</p>
+  <p><dfn data-term="RSA">RSA</dfn>, the first widely used design, rests on simple arithmetic. Multiply two large primes p and q to get n. Encrypting a number m is c = m<sup>e</sup> mod n; decrypting is m = c<sup>d</sup> mod n. The exponents e and d are chosen so that one undoes the other, and computing d requires knowing p and q. Publishing n reveals nothing useful as long as nobody can split n back into p and q, and for a number of about 600 digits nobody knows how.</p>
+  <div data-sim="rsa"></div>
+  <div class="callout"><p><b>Try it:</b> keep p = 61 and q = 53, and encrypt a few messages. Then tick “Someone changes one character” in the signature part. Finally read the attacker's line: with numbers this small, the private key falls out in a few dozen divisions. The arithmetic is real RSA; only the size is a toy.</p></div>
+
+  <h3>Try it: RSA by hand, in code</h3>
+  <div class="code-tabs" aria-label="RSA example language">
+    <div class="lang-note" data-lang="c"><p><b>Why C is a good fit here:</b> every step is visible arithmetic on whole numbers. Comment (2) is the trick that makes RSA practical: raising to a large power by repeated squaring takes about as many steps as the exponent has bits. With tiny primes, 64-bit integers are enough; real implementations use big-number libraries and many extra protections. <b>Never write your own cryptography for real use:</b> use the operating system's or a vetted library.</p></div>
+    <pre class="code" data-src="examples/rsa_toy.c"><code>/* Textbook RSA with tiny primes: make a key pair, encrypt and decrypt, sign and verify. Far too small to be secure: see the last line. Runs anywhere. */
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#define P 61
+#define Q 53
+#define E 17
+
+static uint64_t mod_pow(uint64_t base, uint64_t exp, uint64_t m) {
+    uint64_t result = 1;
+    base %= m;
+    while (exp &gt; 0) {                                   /* (2) square-and-multiply: about log2(exp) steps, not exp steps */
+        if (exp &amp; 1) result = result * base % m;
+        base = base * base % m;
+        exp &gt;&gt;= 1;
+    }
+    return result;
+}
+
+static int64_t mod_inverse(int64_t a, int64_t m) {
+    int64_t old_r = a, r = m, old_s = 1, s = 0;         /* (1) extended Euclid finds d with e * d = 1 (mod phi) */
+    while (r) {
+        int64_t q = old_r / r, t;
+        t = r; r = old_r - q * r; old_r = t;
+        t = s; s = old_s - q * s; old_s = t;
+    }
+    return ((old_s % m) + m) % m;
+}
+
+static uint64_t digest(const char *text, uint64_t n) {
+    uint32_t h = 7;                                      /* a toy stand-in for a real hash such as SHA-256, small enough to sign */
+    for (const unsigned char *c = (const unsigned char *)text; *c; c++) h = h * 31u + *c;
+    return h % n;
+}
+
+int main(void) {
+    const uint64_t n = P * Q, phi = (P - 1) * (Q - 1);
+    const uint64_t d = (uint64_t)mod_inverse(E, (int64_t)phi);
+    printf("p = %d, q = %d\n", P, Q);
+    printf("n = p x q = %llu, phi(n) = (p-1)(q-1) = %llu\n", (unsigned long long)n, (unsigned long long)phi);
+    printf("public key  (e, n) = (%d, %llu)\n", E, (unsigned long long)n);
+    printf("private key (d, n) = (%llu, %llu), check: e x d mod phi = %llu\n", (unsigned long long)d, (unsigned long long)n, (unsigned long long)(E * d % phi));
+
+    const char *message = "HI!";
+    size_t len = strlen(message);
+    uint64_t cipher[8], plain[8];
+    char back[8];
+    printf("message \"%s\" as numbers:", message);
+    for (size_t i = 0; i &lt; len; i++) printf("%s%d", i ? " " : " ", (unsigned char)message[i]);
+    printf("\nencrypted with (e, n):");
+    for (size_t i = 0; i &lt; len; i++) { cipher[i] = mod_pow((unsigned char)message[i], E, n); printf(" %llu", (unsigned long long)cipher[i]); }   /* (3) anyone can encrypt with the public key */
+    printf("\ndecrypted with (d, n):");
+    for (size_t i = 0; i &lt; len; i++) { plain[i] = mod_pow(cipher[i], d, n); back[i] = (char)plain[i]; printf(" %llu", (unsigned long long)plain[i]); }   /* (4) only the holder of d can decrypt */
+    back[len] = '\0';
+    printf(" -&gt; \"%s\"\n", back);
+
+    const char *signed_text = "Pay Bob 10 dollars", *texts[2] = { "Pay Bob 10 dollars", "Pay Bob 99 dollars" };
+    uint64_t signature = mod_pow(digest(signed_text, n), d, n);   /* (5) signing uses the private key; checking uses the public one */
+    printf("signature on \"%s\": %llu\n", signed_text, (unsigned long long)signature);
+    for (int i = 0; i &lt; 2; i++) printf("verify \"%s\": %s\n", texts[i], mod_pow(signature, E, n) == digest(texts[i], n) ? "True" : "False");
+
+    uint64_t f = 2, tries = 0;
+    while (n % f) { tries++; f++; }                      /* (6) why real keys are 2048 bits or more: a small n is factored at once */
+    printf("an attacker factors %llu = %llu x %llu after %llu trial divisions, and can then compute d\n", (unsigned long long)n, (unsigned long long)f, (unsigned long long)(n / f), (unsigned long long)(tries + 1));
+    return 0;
+}</code></pre>
+    <div class="lang-note" data-lang="python"><p><b>Python's integers have no size limit</b>, so the same program would work unchanged with real 2048-bit primes (only slowly, and without the protections real libraries add). Python even has this built in: <code>pow(m, e, n)</code> is modular exponentiation, and <code>pow(e, -1, phi)</code> finds the inverse. The output matches the C version line for line.</p></div>
+    <pre class="code" data-src="examples/rsa_toy.py"><code>"""Textbook RSA with tiny primes: make a key pair, encrypt and decrypt, sign and verify. Far too small to be secure: see the last line."""
+
+P, Q, E = 61, 53, 17
+
+
+def mod_pow(base, exp, m):
+    result, base = 1, base % m
+    while exp &gt; 0:                                       # (2) square-and-multiply: about log2(exp) steps, not exp steps
+        if exp &amp; 1:
+            result = result * base % m
+        base = base * base % m
+        exp &gt;&gt;= 1
+    return result
+
+
+def mod_inverse(a, m):
+    old_r, r, old_s, s = a, m, 1, 0                      # (1) extended Euclid finds d with e * d = 1 (mod phi)
+    while r:
+        q = old_r // r
+        old_r, r = r, old_r - q * r
+        old_s, s = s, old_s - q * s
+    return old_s % m
+
+
+def digest(text, n):
+    h = 7                                                # a toy stand-in for a real hash such as SHA-256, small enough to sign
+    for ch in text:
+        h = (h * 31 + ord(ch)) &amp; 0xFFFFFFFF
+    return h % n
+
+
+n, phi = P * Q, (P - 1) * (Q - 1)
+d = mod_inverse(E, phi)
+print(f"p = {P}, q = {Q}")
+print(f"n = p x q = {n}, phi(n) = (p-1)(q-1) = {phi}")
+print(f"public key  (e, n) = ({E}, {n})")
+print(f"private key (d, n) = ({d}, {n}), check: e x d mod phi = {E * d % phi}")
+
+message = "HI!"
+numbers = [ord(c) for c in message]
+cipher = [mod_pow(m, E, n) for m in numbers]             # (3) anyone can encrypt with the public key
+plain = [mod_pow(c, d, n) for c in cipher]               # (4) only the holder of d can decrypt
+print(f'message "{message}" as numbers: {" ".join(map(str, numbers))}')
+print(f"encrypted with (e, n): {' '.join(map(str, cipher))}")
+print(f'decrypted with (d, n): {" ".join(map(str, plain))} -&gt; "{"".join(map(chr, plain))}"')
+
+signed = "Pay Bob 10 dollars"
+signature = mod_pow(digest(signed, n), d, n)            # (5) signing uses the private key; checking uses the public one
+print(f'signature on "{signed}": {signature}')
+for text in (signed, "Pay Bob 99 dollars"):
+    print(f'verify "{text}": {mod_pow(signature, E, n) == digest(text, n)}')
+
+tries, f = 0, 2
+while n % f:                                             # (6) why real keys are 2048 bits or more: a small n is factored at once
+    tries += 1
+    f += 1
+print(f"an attacker factors {n} = {f} x {n // f} after {tries + 1} trial divisions, and can then compute d")</code></pre>
+  </div>
+  <p>Public-key operations are thousands of times slower than symmetric ones, so they are not used for bulk data. Instead, the two kinds are combined: public-key cryptography is used to agree on a fresh symmetric key, and that key encrypts the actual traffic. Most connections today agree on the key with a related method, <b>Diffie–Hellman key exchange</b>, which lets two parties build a shared secret over an open line without ever sending it.</p>
+
+  <h2 id="signatures">Signatures and certificates</h2>
+  <p>Running RSA “backwards” gives a <dfn data-term="Digital signature">digital signature</dfn>. The signer hashes the message and transforms the digest with the private key. Anyone can undo that with the public key and compare it with their own hash of the message. A match proves two things at once: the message was not changed, and it was signed by whoever holds the private key. This is what Secure Boot and package managers check.</p>
+  <p>That leaves one question: how do you know a public key really belongs to <code>shop.example</code> and not to an impostor? A <dfn data-term="Certificate">certificate</dfn> answers it. It is a small document that says “this public key belongs to <code>shop.example</code>, valid until this date”, signed by a <dfn data-term="Certificate authority (CA)">certificate authority (CA)</dfn>. The CA's own certificate may be signed by another, up to a <b>root</b> certificate that came with your operating system or browser. That is a <b>chain of trust</b>, the same idea as Secure Boot's, applied to the network.</p>
+  <div data-sim="certchain"></div>
+  <div class="callout"><p><b>Try it:</b> choose “A machine in the middle presents its own certificate”. An attacker on the same café Wi-Fi can intercept the connection and offer a certificate of its own, but it cannot get a trusted CA to sign one for a site it does not control. That one failed check is what defeats a <dfn data-term="Man-in-the-middle attack">man-in-the-middle attack</dfn>, and it is why clicking through a certificate warning is dangerous.</p></div>
+  <p>The operating system keeps the list of trusted roots (the <em>trust store</em>), and administrators can add to it. Companies that inspect their own network traffic install their own root on company machines, which is also why installing an unknown root certificate is so risky: whoever holds its key can then impersonate any website to that machine.</p>
+
+  <h2 id="tls">Putting it together: TLS</h2>
+  <p><dfn data-term="TLS">TLS</dfn> (Transport Layer Security) is the protocol behind every <code>https://</code> address, and inside mail, messaging and many other programs. Its handshake uses each building block once:</p>
+  <ol>
+    <li>The client says hello and sends its half of a Diffie–Hellman key exchange.</li>
+    <li>The server replies with its half, its certificate chain, and a <b>signature</b> over the handshake made with its private key.</li>
+    <li>The client checks the chain up to a trusted root, checks the name and the dates, and checks the signature, as in the simulation. This proves it is talking to the real server and not a machine in the middle.</li>
+    <li>Both sides combine the two halves into the same secret and derive fresh <b>symmetric keys</b> from it. The secret itself never crossed the network.</li>
+    <li>All data is now encrypted with a fast symmetric cipher, and each record carries a MAC-style tag, so tampering is detected.</li>
+  </ol>
+  <p>TLS protects data <em>in transit</em>. It does nothing for a compromised server or a compromised client, and an observer can still see which server you contacted, when and how much you sent. Because fresh keys are made for every connection and thrown away afterwards, stealing the server's private key later does not unlock recordings of old conversations. This property is called <b>forward secrecy</b>.</p>
+
+  <h2 id="network">Network threats</h2>
+  <p>A server on a network exposes every program that listens for connections. Attackers look for those first:</p>
+  <ul>
+    <li><b>Reconnaissance.</b> A <dfn data-term="Port scan">port scan</dfn> sends a connection request to many ports and reads the replies, to find which services run and which versions. Tools such as <code>nmap</code> do it in seconds. Scanning is cheap and constant: any machine on the internet is scanned many times a day.</li>
+    <li><b>Exploiting a service.</b> A listening program with a bug, such as a buffer overflow (<a href="security-depth.html">Module 3</a>), becomes a way in. Worms spread this way on their own, from machine to machine.</li>
+    <li><b>Guessing logins.</b> Automated password guessing against SSH or remote desktop, which rate limiting and keys instead of passwords defeat.</li>
+    <li><b>Interception.</b> A machine in the middle reads or changes traffic that is not protected by TLS or something like it.</li>
+    <li><b><dfn data-term="Denial of service (DoS)">Denial of service</dfn>.</b> Instead of breaking in, the attacker makes the service unusable by exhausting a resource. A classic example targets the operating system itself: a <b>SYN flood</b> sends a huge number of half-opened TCP connections, filling the kernel's table of pending connections so real clients are refused. Kernels defend with <b>SYN cookies</b>, which encode the connection state in the reply instead of storing it. A <em>distributed</em> attack (DDoS) uses thousands of hijacked machines at once and is usually absorbed upstream by the network provider.</li>
+  </ul>
+
+  <h2 id="firewall">Firewalls</h2>
+  <p>A <dfn data-term="Firewall">firewall</dfn> decides, packet by packet or connection by connection, what may pass. On a single computer it lives in the kernel's network stack: <b>netfilter</b> (configured with <code>nftables</code> or <code>iptables</code>) on Linux, <b>pf</b> on the BSDs and macOS, and the Windows Filtering Platform behind Windows Defender Firewall. Rules match on protocol, port, and source or destination address, and say whether to allow, drop or reject. Most firewalls are <b>stateful</b>: once a connection is allowed, its replies are let through automatically.</p>
+  <div data-sim="firewall"></div>
+  <div class="callout"><p><b>Try it:</b> start with “No firewall” and notice the database and the forgotten test server are open to the internet. Then compare “silently drop” with “refuse”: both block the scan, but a dropped request gets no reply at all, so the scanner learns less. Finally try the misordered rule set: the rule meant to block SSH never runs, because an earlier rule already matched.</p></div>
+  <p>The usual advice is <b>default deny</b>: block everything, then allow only what is needed. A firewall is a layer, not a cure. It cannot protect a service that must be public (the web server must accept web traffic, bugs and all), and it cannot see inside encrypted traffic.</p>
+
+  <h2 id="detect">Detecting and recording attacks</h2>
+  <p>No defense is perfect, so systems also watch for attacks and keep evidence:</p>
+  <ul>
+    <li>An <dfn data-term="Intrusion detection system (IDS)">intrusion detection system (IDS)</dfn> watches network traffic or system activity. <b>Signature-based</b> detection looks for known attack patterns: precise, but blind to new attacks. <b>Anomaly-based</b> detection learns what is normal and flags what is not: it can catch new attacks, but raises more false alarms. A system that also blocks what it detects is an intrusion <em>prevention</em> system.</li>
+    <li><b>Logging and auditing.</b> The operating system records security events: logins and failed logins, use of administrator rights, changes to accounts. On Linux these go to the system journal and, with <code>auditd</code>, a detailed audit log; on Windows, to the Security event log. Logs are only useful if someone reads them and if an intruder cannot quietly erase them, which is why they are often copied to another machine at once.</li>
+    <li><b>File integrity checking.</b> A tool stores a hash of every important system file and later recomputes them. A changed program shows up as a changed hash, the same idea as the download checksums at the start of this module.</li>
+  </ul>
+
+  <details class="deeper">
+    <summary><span class="badge">Advanced</span>Going deeper: where cryptography meets the operating system</summary>
+    <ul>
+      <li><b>Elliptic curves.</b> Most new keys are not RSA but elliptic-curve keys, which give the same security with much smaller keys (256 bits instead of 3,072) and faster operations.</li>
+      <li><b>Quantum computers.</b> A large quantum computer could factor n and break RSA and elliptic-curve keys. New “post-quantum” algorithms based on different mathematics are being added to TLS and SSH now, often combined with the old ones, because recorded traffic could be decrypted years later.</li>
+      <li><b>Keeping keys safe.</b> A private key on disk is only as safe as the disk. Systems keep important keys inside hardware that will use them but never reveal them: the TPM chip on PCs, the Secure Enclave on Apple devices, smart cards and security keys.</li>
+      <li><b>Side channels.</b> Correct cryptography can still leak through timing or power use, which is why real code compares secrets in constant time (as the password example in <a href="security-depth.html">Module 3</a> does) and never branches on secret data.</li>
+      <li><b>Randomness.</b> Keys are only as unpredictable as the random numbers behind them. The kernel collects unpredictable events into a random-number generator and offers it through <code>getrandom()</code> on Linux and <code>BCryptGenRandom</code> on Windows. Early in boot, before enough randomness has been collected, this is a real problem for devices that make keys on first start.</li>
+      <li><b>When a CA goes wrong.</b> A certificate authority that is hacked or careless can issue a certificate for any site. Certificate Transparency makes every issued certificate public in append-only logs, so wrong ones are noticed; browsers have removed CAs from their trust stores for breaking the rules.</li>
+      <li><b>Encryption at rest.</b> Full-disk encryption protects a powered-off device. While the machine runs, the key is in memory, so encryption does not stop malware, and a running machine that is stolen may still be read.</li>
+    </ul>
+  </details>
+
+  <h2 id="quiz">Check your understanding</h2>
+  <div data-quiz="crypto"></div>
+</main>
+<script src="../js/vendor/d3.min.js"></script>
+<script src="../js/data/modules.js"></script>
+<script src="../js/data/glossary.js"></script>
+<script src="../js/data/study.js"></script>
+<script src="../js/data/quizzes.js"></script>
+<script src="../js/data/prompts.js"></script>
+<script src="../js/lib/guide.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/site.js"></script>
+<script src="../js/vendor/prism.min.js"></script>
+<script src="../js/code.js"></script>
+<script src="../js/lib/progress.js"></script>
+<script src="../js/progress.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/lib/crypto.js"></script>
+<script src="../js/lib/share.js"></script>
+<script src="../js/sims/crypto.js"></script>
+</body>
+</html>

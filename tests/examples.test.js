@@ -77,6 +77,17 @@
       "that small write costs 2 reads + 2 writes = " + St.raidInfo("5", 4, 1).smallWriteIOs + " disk operations",
       `a second failure (disks 2 and 3 both lost) cannot be rebuilt: wrong data produced: ${txt(wrong) !== txt(data[2]) ? "True" : "False"}`];
   }
+  const Cr = require("../js/lib/crypto.js");
+  function rsaExpected() {
+    const k = Cr.rsaKeys(61, 53, 17), msg = "HI!", nums = [...msg].map((c) => c.charCodeAt(0));
+    const enc = nums.map((m) => Cr.rsaEncrypt(m, k.publicKey)), dec = enc.map((c) => Cr.rsaDecrypt(c, k.privateKey));
+    const signed = "Pay Bob 10 dollars", sig = Cr.rsaSign(signed, k.privateKey), f = Cr.factorTrial(k.n);
+    return [`p = ${k.p}, q = ${k.q}`, `n = p x q = ${k.n}, phi(n) = (p-1)(q-1) = ${k.phi}`, `public key  (e, n) = (${k.e}, ${k.n})`,
+      `private key (d, n) = (${k.d}, ${k.n}), check: e x d mod phi = ${(k.e * k.d) % k.phi}`,
+      `message "${msg}" as numbers: ${nums.join(" ")}`, `encrypted with (e, n): ${enc.join(" ")}`, `decrypted with (d, n): ${dec.join(" ")} -> "${String.fromCharCode(...dec)}"`,
+      `signature on "${signed}": ${sig}`, ...[signed, "Pay Bob 99 dollars"].map((t) => `verify "${t}": ${Cr.rsaVerify(t, sig, k.publicKey).valid ? "True" : "False"}`),
+      `an attacker factors ${k.n} = ${f.p} x ${f.q} after ${f.tries} trial divisions, and can then compute d`];
+  }
   const mode = (what, octal, sym) => `${what.padEnd(36)} ${octal} (${sym})`;
   const EXPECT = {
     pagetable_translate: { unix: false, lines: pagetableExpected },
@@ -99,6 +110,7 @@
     password_hash: { unix: false, lines: passwordExpected },
     stack_frame_sim: { unix: false, lines: stackExpected },
     raid_parity: { unix: false, lines: raidExpected },
+    rsa_toy: { unix: false, lines: rsaExpected },
     write_ahead_log: { unix: false, lines: () => ["wrote 3 records (A=1, B=2, A=5) to the log", "full log replays to: A=5, B=2 (3 records)", "log cut in the middle of the last record: replays to A=1, B=2 (2 records)", "a flipped bit in the second record is caught by its checksum: replays to A=1, B=0 (1 record)"] },
     inode_links: { unix: true, lines: () => ["created original.txt: link count 1", "after link(): link count 2, same inode: yes", "the symbolic link has its own inode: yes", "after removing the original name: link count 1, data still readable: yes", "the symbolic link now dangles (opening it fails): yes"] }
   };

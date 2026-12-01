@@ -11,7 +11,7 @@ A working list of improvements to build together. Tick items off (`[x]`) as they
   studying, and it is free to grow beyond any syllabus (see the MIT license).
 * **From newcomer to advanced.** The reader is assumed to meet operating-system ideas for the first time, but every topic should
   carry them toward intermediate and advanced understanding. Pattern: a plain explanation first, then an opt-in
-  **"Going deeper"** block (`<details class="deeper">`) for the advanced material (first used in Module 13, page tables).
+  **"Going deeper"** block (`<details class="deeper">`) for the advanced material (first used in Module 14, page tables).
 * **Code in more than one language.** Samples use **C | Python tabs** (`<div class="code-tabs">`). Use C when it shows the real thing
   more honestly (pointers, bit fields, fixed-size structures) and say so in the C tab. The Python tab should say when Python hides the
   hardware reality or is a little contrived. Numbered comments `(1)`, `(2)` line up across both tabs, both versions must print
@@ -22,7 +22,7 @@ A working list of improvements to build together. Tick items off (`[x]`) as they
 
 * 19 modules with 49+ d3 simulations, many with playback controls (scheduler, page replacement, disk arm, Amdahl timeline,
   fork tree, Banker's, race lab, process states).
-* Module 18: family tree and a compare tool for 14 operating systems (share a comparison via `#compare=windows,zos`).
+* Module 19: family tree and a compare tool for 14 operating systems (share a comparison via `#compare=windows,zos`).
 * About 100 glossary terms, each linked back to the lesson where it is discussed (`npm run build:glossary`).
 * 25 FAQ entries, a mixed practice quiz, a cheat sheet.
 * **Calculation practice:** 10 kinds of randomized problems (two levels) with worked solutions and shareable problem codes.
@@ -44,6 +44,9 @@ A working list of improvements to build together. Tick items off (`[x]`) as they
 | 5 | New content modules | Grow beyond the syllabus |
 | 6 | More learning features | Flashcards, objectives, progress, scenarios |
 | 7 | Site polish | Search, print, offline, feedback |
+| 8 | Hands-on with Docker (optional) | Lets learners observe a real kernel: processes, namespaces, limits, system calls, booting other kernels |
+| 9 | Hands-on with VirtualBox (optional, planned) | Shows what containers cannot: real boot, installing an OS, `systemd` as PID 1, swap; being developed on a Mac |
+| 10 | Textbook coverage gaps (planned) | Closes the gaps against the standard textbook's topics, starting with cryptography and kernel memory allocation |
 
 Phases are independent enough to reorder. Pick what matters most for the next class or assignment.
 
@@ -68,9 +71,9 @@ Goal: find and fix what we have not verified. Nothing here adds features, but it
   * Make sure live updates (`aria-live`) are not too chatty during animations.
   *Done when:* no serious/critical automated findings; a manual screen-reader pass of one module goes smoothly.
   *Result:* axe-core (WCAG 2.0–2.2 A/AA plus best practices) is clean on every page, in light and dark. Fixed: palette text contrast (new `--on-cN` and `--cNt` variables), glossary list markup, empty table headers, heading order, button names, nested interactive SVG, keyboard access to scrollable regions. **Still manual:** a real screen-reader pass, and written descriptions of what each chart shows (charts have short labels only).
-- [~] **QA-4 Content accuracy review** (M). A subject-matter pass over lesson text, quiz explanations and especially Module 18's profiles.
+- [~] **QA-4 Content accuracy review** (M). A subject-matter pass over lesson text, quiz explanations and especially Module 19's profiles.
   Mainframe and midrange entries (z/OS, z/VSE, IBM i) deserve a read by someone who works with them. Log corrections here.
-  *Status:* I re-read the riskiest numeric and historical claims (rotational latency, address-bit arithmetic, EAT figures, scheduler history, OS dates, version-specific statements) and found no errors, but **a human subject-matter review is still needed**, especially for Module 18.
+  *Status:* I re-read the riskiest numeric and historical claims (rotational latency, address-bit arithmetic, EAT figures, scheduler history, OS dates, version-specific statements) and found no errors, but **a human subject-matter review is still needed**, especially for Module 19.
 - [x] **QA-5 Performance check** (S). Page weight and load time on a slow connection. The home hero is now a 126 KB JPEG; `d3.min.js` is 280 KB.
   Consider loading d3 only on pages that use it (home and glossary currently load it unnecessarily).
   *Result:* the home page no longer loads d3 (280 KB); hero image is 126 KB; every page that loads d3 uses it.
@@ -146,34 +149,34 @@ Goal: hands-on practice that matches the syllabus activities (system utility pro
 
 Each new module follows the existing pattern: lesson, one or more simulations (pure logic in `js/lib/` with tests, UI in `js/sims/`), quiz questions, glossary terms with `<dfn>` markers, and FAQ entries.
 
-- [x] **C-1 Virtualization and containers** (L). Hypervisors (type 1 and 2), VMs vs. containers, namespaces, cgroups, a "what is isolated?" comparison. **Done:** Module 19, with five simulations and two tested C and Python examples.
-- [x] **C-2 Boot process** (M). Firmware (BIOS/UEFI), bootloader, kernel start, init. A step-through animation. **Done:** Module 4, with four simulations and two tested C and Python examples.
-- [x] **C-3 Multi-level page tables and TLB simulator** (L). Module 13 describes these but has no simulation.
+- [x] **C-1 Virtualization and containers** (L). Hypervisors (type 1 and 2), VMs vs. containers, namespaces, cgroups, a "what is isolated?" comparison. **Done:** Module 20, with five simulations and two tested C and Python examples.
+- [x] **C-2 Boot process** (M). Firmware (BIOS/UEFI), bootloader, kernel start, init. A step-through animation. **Done:** Module 5, with four simulations and two tested C and Python examples.
+- [x] **C-3 Multi-level page tables and TLB simulator** (L). Module 14 describes these but has no simulation.
   *Result:* a general N-level page-table and TLB library (`js/lib/pagetable.js`, tested against independent BigInt calculations and
   brute-force prefix counts), a step-through walk simulator (three real layouts: a 16-bit teaching machine, 32-bit x86 and x86-64),
   table-memory comparison, TLB reach and EAT, a tested C and Python translation example in language tabs, an opt-in "Going deeper"
   section (page-walk caches, ASIDs, huge pages, nested paging, KPTI), 8 quiz questions, 6 glossary terms and 2 FAQ entries.
   *Follow-ups:* a page-fault service step (demand paging) in the same simulator; copy-on-write demonstrated through the PTE flags.
-- [x] **C-4 Advanced scheduling** (L). Multilevel feedback queue; real-time (rate-monotonic, earliest-deadline-first) with a schedulability check; multicore load balancing. **Done:** Module 8, with three simulations and two tested C and Python examples.
-- [x] **C-5 Readers–writers, monitors and condition variables** (M). Simulator plus a starvation demonstration. **Done:** Module 10, with two simulations and two tested C and Python examples.
+- [x] **C-4 Advanced scheduling** (L). Multilevel feedback queue; real-time (rate-monotonic, earliest-deadline-first) with a schedulability check; multicore load balancing. **Done:** Module 9, with three simulations and two tested C and Python examples.
+- [x] **C-5 Readers–writers, monitors and condition variables** (M). Simulator plus a starvation demonstration. **Done:** Module 11, with two simulations and two tested C and Python examples.
 - [x] **C-6 Security depth** (L). Buffer-overflow stack diagram, authentication and password hashing, a threat-model exercise. **Done:** Module 3: stack-smashing simulator (canary, NX, ASLR, leaks), password guessing and salted hashing, and STRIDE exercises, with two tested C and Python examples.
-- [x] **C-7 Storage reliability** (M). RAID levels, SSD wear leveling and write amplification, journaling crash recovery. **Done:** Module 17: RAID and parity, rebuild risk, SSD write amplification and wear, and journaling at every crash point, with two tested C and Python examples.
-- [x] **C-8 More operating systems for the compare tool** (S each). HarmonyOS, Fuchsia, Solaris/illumos, OpenBSD, z/VM, z/TPF, watchOS/tvOS, Plan 9, Minix. **Done:** Eight more profiles in the compare tool (HarmonyOS, Fuchsia, Solaris and illumos, OpenBSD, z/VM, z/TPF, Plan 9, MINIX 3), placed in the family tree, with new quick comparisons and a section in Module 18.
+- [x] **C-7 Storage reliability** (M). RAID levels, SSD wear leveling and write amplification, journaling crash recovery. **Done:** Module 18: RAID and parity, rebuild risk, SSD write amplification and wear, and journaling at every crash point, with two tested C and Python examples.
+- [x] **C-8 More operating systems for the compare tool** (S each). HarmonyOS, Fuchsia, Solaris/illumos, OpenBSD, z/VM, z/TPF, watchOS/tvOS, Plan 9, Minix. **Done:** Eight more profiles in the compare tool (HarmonyOS, Fuchsia, Solaris and illumos, OpenBSD, z/VM, z/TPF, Plan 9, MINIX 3), placed in the family tree, with new quick comparisons and a section in Module 19.
   Each needs all 15 profile rows and a place in the family tree (the data tests enforce this).
-- [x] **C-9 Inter-process communication** (M). Pipes, shared memory, message passing, sockets with a visual. **Done:** Module 12, with a pipe and message-queue explorer, a cost comparison, and three tested C and Python examples (pipe, socket pair, shared memory).
+- [x] **C-9 Inter-process communication** (M). Pipes, shared memory, message passing, sockets with a visual. **Done:** Module 13, with a pipe and message-queue explorer, a cost comparison, and three tested C and Python examples (pipe, socket pair, shared memory).
 
 ## Phase 6: More learning features
 
-- [x] **L-8 "Going deeper" tiers for every module** (L). Add an opt-in advanced block to each lesson (the pattern from Module 13) so readers can move from beginner to advanced inside one site. **Done:** every module has one, and a page test requires it.
+- [x] **L-8 "Going deeper" tiers for every module** (L). Add an opt-in advanced block to each lesson (the pattern from Module 14) so readers can move from beginner to advanced inside one site. **Done:** every module has one, and a page test requires it.
 - [x] **L-9 C | Python tabs in the labs and older lessons** (M). Where C shows the real thing better (`fork`/`exec`, threads with pthreads, semaphores, signals), add a tested C version next to the Python one, with a note on how the two differ. **Done:** Labs 1, 2 and 4 and seven lesson examples (modules 1, 2, 7, 9, 13, 14, 16) have tested C and Python tabs.
 - [x] **L-10 Group modules into parts** (M). Foundations, Systems in practice, Security, Modern infrastructure, so the list stays coherent as it grows past 12 modules. **Done:** five parts with a reading order; the home page, jump menu and Previous/Next links follow it, and each lesson names its part.
 - [x] **L-1 Learning objectives, key takeaways and further reading** per module (M). Map objectives to the course competencies. Include free references (for example OSTEP) next to the course text. **Done:** Every module has objectives, takeaways and free reading (OSTEP chapters, Linux manual pages and kernel documentation), rendered from `js/data/study.js`, searchable, with link shapes checked by tests.
 - [x] **L-2 Flashcards** (S). Built from the glossary, with "I knew it / still learning" piles. **Done:** `flashcards.html`: weighted by box, term-to-definition or the reverse, with keyboard shortcuts.
 - [x] **L-3 Progress tracking** (M). Modules visited and quiz scores kept in the student's own browser. Private by default; the instructor cannot see it, and students can export or clear it. **Done:** `progress.html`: modules visited, per-question mastery, flashcard boxes and exam scores, kept only in the browser, with validated export, import and clear.
 - [x] **L-4 Scenario questions** (M). "Which scheduler, page-replacement policy or OS fits this situation, and why?" with a model answer. **Done:** `scenarios.html`: 17 scenarios, each with a note on why every option does or does not fit.
-- [x] **L-5 Side-by-side algorithm comparison** (M). Two schedulers (or page-replacement algorithms) on the same workload, stacked. **Done:** Compare two schedulers (Module 6) or two page-replacement policies (Module 14) on one workload, with a plain-language verdict.
+- [x] **L-5 Side-by-side algorithm comparison** (M). Two schedulers (or page-replacement algorithms) on the same workload, stacked. **Done:** Compare two schedulers (Module 7) or two page-replacement policies (Module 15) on one workload, with a plain-language verdict.
 - [x] **L-6 Exam mode** (M). Timed, shuffled, scored quiz with a review of misses. **Done:** `exam.html`: shuffled, timed, no feedback until submission, per-module score and review of misses.
-- [x] **L-7 Export results** (S). Copy or download a simulation's results table (CSV) for journals and reports. **Done:** Copy or download any results table as CSV (formula-safe), in Modules 6, 15 and 8.
+- [x] **L-7 Export results** (S). Copy or download a simulation's results table (CSV) for journals and reports. **Done:** Copy or download any results table as CSV (formula-safe), in Modules 7, 16 and 9.
 
 ## Phase 8: Hands-on with Docker (optional)
 
@@ -190,7 +193,7 @@ Goal: let learners *observe* operating-system ideas on a real kernel, with Docke
 
 Goal: let learners observe the parts of an operating system that containers cannot show, because a container shares the host's kernel and a virtual machine boots its own. A sibling to Phase 8, in a separate optional section (for example `handson-vm/`, with its own overview, troubleshooting page and labs), never mixed into the lessons. **Status: planned; development is moving to a Mac. Nothing is built.**
 
-**Why a VM, not a container.** Docker labs cannot cover: the real boot path (firmware, boot loader, kernel parameters, init), installing an OS (partitions, a real file system, swap, LVM), `systemd` as a true PID 1, kernel modules, a firewall on a full system, swap and the OOM killer on a whole machine, snapshots, and NAT or host-only networking. It also pairs with Module 19 (a Type 2 hypervisor with hardware help, against Lab 7's emulation).
+**Why a VM, not a container.** Docker labs cannot cover: the real boot path (firmware, boot loader, kernel parameters, init), installing an OS (partitions, a real file system, swap, LVM), `systemd` as a true PID 1, kernel modules, a firewall on a full system, swap and the OOM killer on a whole machine, snapshots, and NAT or host-only networking. It also pairs with Module 20 (a Type 2 hypervisor with hardware help, against Lab 7's emulation).
 
 **Rules carried over from Phase 8 (the user's `DOCKER_HANDS_ON_SPEC.md` is the model).**
 - Every command is run and verified before it is published; example output comes from real runs; never invent output. Mark anything unverified, and say what was tested on (host, CPU, VirtualBox version).
@@ -226,6 +229,27 @@ Goal: let learners observe the parts of an operating system that containers cann
 - [ ] **VM-3 Labs 6 and 7** (M).
 - [ ] Possible later: the same Docker and VM opt-in tests in CI; also re-run the Docker labs on the Mac and drop the "not tested on macOS or ARM64" caveats if they pass.
 
+## Phase 10: Textbook coverage gaps (planned)
+
+Goal: close the gaps found by comparing the site with the topics of *Operating System Concepts* (Silberschatz, Galvin, Gagne), using John Bell's UIC course notes as the chapter checklist (https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/, 9th edition, 15 chapters). Checked on 2026-12-01 against every module, lab and data file, not just headings, so "missing" means no real coverage was found.
+
+**Rules for this phase.**
+- The notes carry no licence or copyright notice, so treat them as all rights reserved: use them only as a list of topics. Never copy their text, examples or figures; write our own explanations and worked numbers.
+- No free full copy of the textbook is known to be legitimate. The authors' companion site, https://www.os-book.com/, offers free slides, review questions, practice-exercise solutions, a study guide, source code and a Linux VM (10th edition); link to it, not to unofficial copies.
+- Each new module or section follows the Phase 5 pattern: lesson, simulation (pure logic in `js/lib/` with tests, UI in `js/sims/`), quiz questions, glossary terms with `<dfn>`, FAQ entries, learning objectives and free further reading in `js/data/study.js`, and practice generators where there is a calculation.
+- Left out on purpose (dated or belongs to other courses): the 8th edition's atomic transactions (serializability, two-phase locking, timestamps), STREAMS, tertiary storage (tapes, optical jukeboxes), and the Windows XP and Solaris case studies.
+
+**Gaps, in priority order.**
+- [x] **TX-1 Cryptography and network defences** (L). The largest gap (textbook Ch. 15). Symmetric against public-key encryption, hashes, digital signatures, certificates and TLS, key distribution and man-in-the-middle; port scanning, denial of service, intrusion detection, firewalls, auditing and logging. **Done:** new Module 4 (`modules/crypto.html`) in the Foundations part; the old Modules 4 to 19 became 5 to 20. Three simulations on a tested library (`js/lib/crypto.js`, checked against BigInt and brute force): toy RSA with square-and-multiply steps, signatures and factoring; a certificate-chain checker (wrong name, expiry, forgery, non-CA signer, untrusted root, machine in the middle); a firewall seen through a port scan (open, closed, filtered, rule order). C and Python RSA examples with identical output, 9 quiz questions, 14 glossary terms, study aids, teaching notes, prompts, an RSA practice generator and Security-path steps. The TLS handshake is a numbered walkthrough in the lesson rather than a simulation; a step-through simulator is a possible follow-up.
+- [ ] **TX-2 Kernel memory and frame allocation** (L). Ch. 9.5 to 9.8. Buddy system and slab allocation (none today); equal against proportional frame allocation; global against local replacement; page-fault-frequency control; LFU and MFU; enhanced second chance (reference and modify bits). Simulation idea: a buddy allocator that splits and coalesces step by step, with internal fragmentation shown. Practice generators: buddy splits, proportional allocation. Fits Module 15 or a new module in the Memory part.
+- [ ] **TX-3 Scheduling evaluation** (M). Ch. 6. Predicting CPU bursts with an exponential average (tau(n+1) = alpha * t(n) + (1 - alpha) * tau(n)); algorithm evaluation by deterministic modelling, queueing models with Little's law (n = lambda * W) and simulation; dispatch latency; process against system contention scope. Extends Modules 7 and 9. Practice generators: exponential average, Little's law.
+- [ ] **TX-4 Protection** (M). Ch. 14. Protection domains and domain switching (setuid as the UNIX example), access lists against capability lists as the two ways to store the access matrix, revoking rights, role-based access control, hardware rings (MULTICS rings, x86 rings 0 to 3). Extends Module 2.
+- [ ] **TX-5 The I/O subsystem** (M). Ch. 13. Block, character and network device interfaces; clocks and timers; blocking, non-blocking and asynchronous I/O; buffering (double buffering) and caching; error handling; the life of one I/O request from system call to hardware and back. Extends Module 16, or splits it into "I/O systems" and "disks".
+- [ ] **TX-6 File-system interface and implementation** (M). Ch. 11 and 12. The directory structures (single-level, two-level, tree, acyclic graph, general graph); mounting; consistency semantics (UNIX, session, immutable files); directory lookup by list or hash table; free-space methods (bitmap, linked list, grouping, counting); buffer cache against unified page cache; the superblock; NFS beyond a mention. Extends Module 17.
+- [ ] **TX-7 Threading issues and implicit threading** (M). Ch. 4.5 and 4.6. fork() in a threaded program, delivering signals to threads, thread cancellation (asynchronous and deferred), scheduler activations; OpenMP and thread pools. Extends Module 8.
+- [ ] **TX-8 Smaller additions** (S each). Hashed page tables (Module 14); shared libraries and dynamic linking (Module 14); swap-space management, disk formatting and bad blocks, NAS and SAN (Modules 16 and 18); computing environments (client-server, peer-to-peer, cloud IaaS, PaaS and SaaS) and open-source history and licences (Module 1 or 18); OS debugging and tracing (crash dumps, DTrace and eBPF) (Module 1).
+- [ ] **TX-9 Further reading** (S). Add https://www.os-book.com/ (the authors' free slides, exercises and study guide) to the further-reading lists in `js/data/study.js`, next to OSTEP.
+
 ## Phase 7: Site polish
 
 - [x] **P-1 Site-wide search** (M). Client-side index of lessons, glossary and FAQ. **Done:** `search.html`, covering lessons, glossary, FAQ, labs, cheat sheet and OS profiles, with a generated page-text index and highlighted results.
@@ -256,7 +280,7 @@ For every item:
 - Should student progress and scores be tracked at all, and if so is "private to the student" acceptable?
 - Are the Python labs meant to replace or supplement the course's Codio activities?
 - Is there a deadline (term start, a specific assignment) that sets the order?
-- Who can review the Module 18 profiles, especially the mainframe and midrange entries?
+- Who can review the Module 19 profiles, especially the mainframe and midrange entries?
 - (Optional) What copyright holder name should replace "The Operating System Concepts contributors" in LICENSE.txt?
 
 ## Notes and decisions

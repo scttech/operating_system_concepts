@@ -73,22 +73,23 @@ python -m http.server 8000      # or: npm run serve
 | 1 | OS fundamentals & system calls | System-call walkthrough (user/kernel mode) |
 | 2 | Security & access control | chmod/umask calculator, access-control matrix (ACL vs. capabilities) |
 | 3 | Security in depth | Stack-smashing simulator with canary, NX, ASLR and information leaks, password-guessing time estimates, salted and stretched hashing demo, STRIDE threat-modeling exercises, C and Python examples for a stack frame and for password hashing |
-| 4 | The boot process | Boot stepper (BIOS, UEFI, Secure Boot, with injected failures), editable 512-byte MBR viewer, service start-order scheduler with critical path, chain of trust, C and Python examples for the MBR and for dependency ordering |
-| 5 | Processes | Process state diagram, fork() process tree |
-| 6 | CPU scheduling | FCFS / SJF / SRTF / RR / Priority with Gantt charts and metrics |
-| 7 | Threads & parallel performance | Amdahl's law explorer, context-switch overhead |
-| 8 | Advanced scheduling | Multilevel feedback queue with priority boost, rate-monotonic vs EDF with exact schedulability analysis, multicore work stealing with migration cost, C and Python examples for real-time scheduling and CPU affinity |
-| 9 | Process synchronization | Race-condition lab, bounded-buffer semaphores |
-| 10 | Monitors & readers–writers | Mesa-semantics stepper (if vs while, with random-schedule trials), readers–writers timeline with reader, writer and fair policies and a starvation flag, C and Python examples for condition variables and read-write locks |
-| 11 | Deadlocks | Dining philosophers (4 strategies), Banker's algorithm |
-| 12 | Inter-process communication | Pipe and message-queue explorer (blocking, end of file, broken pipe), IPC cost comparison, C and Python examples for pipes, sockets and shared memory |
-| 13 | Memory management | First/best/worst-fit & fragmentation, paging address translation, **multi-level page-table walk with a TLB** (16-bit teaching layout, 32-bit x86, x86-64), C and Python code tabs, an opt-in "Going deeper" section |
-| 14 | Virtual memory | FIFO / LRU / OPT / Clock, Belady's anomaly, effective access time |
-| 15 | Disk scheduling & I/O | FCFS / SSTF / SCAN / C-SCAN / LOOK / C-LOOK |
-| 16 | File systems | Allocation methods, inode capacity calculator |
-| 17 | Storage reliability | RAID levels with failing disks, XOR parity and rebuild, rebuild-risk estimates, SSD write amplification and wear, journaling crash points, C and Python examples for parity and for a write-ahead log |
-| 18 | Beyond Windows, macOS & Linux | OS family tree, **compare tool** for 14 systems: Android, iOS, Qubes OS, Raspberry Pi OS, ChromeOS, FreeBSD, FreeRTOS, QNX and the IBM mainframe/midrange systems z/OS (MVS), z/VSE and IBM i |
-| 19 | Virtualization & containers | What-runs-on-what stacks, namespace explorer, CPU and memory control groups, VM-exit counter, C and Python examples for namespaces and resource limits |
+| 4 | Cryptography & network security | Toy RSA (key pair, encryption with square-and-multiply steps, signatures, factoring a small key), certificate-chain checker (wrong site, expired, forged, untrusted root, machine in the middle), firewall rules seen through a port scan, C and Python examples for RSA |
+| 5 | The boot process | Boot stepper (BIOS, UEFI, Secure Boot, with injected failures), editable 512-byte MBR viewer, service start-order scheduler with critical path, chain of trust, C and Python examples for the MBR and for dependency ordering |
+| 6 | Processes | Process state diagram, fork() process tree |
+| 7 | CPU scheduling | FCFS / SJF / SRTF / RR / Priority with Gantt charts and metrics |
+| 8 | Threads & parallel performance | Amdahl's law explorer, context-switch overhead |
+| 9 | Advanced scheduling | Multilevel feedback queue with priority boost, rate-monotonic vs EDF with exact schedulability analysis, multicore work stealing with migration cost, C and Python examples for real-time scheduling and CPU affinity |
+| 10 | Process synchronization | Race-condition lab, bounded-buffer semaphores |
+| 11 | Monitors & readers–writers | Mesa-semantics stepper (if vs while, with random-schedule trials), readers–writers timeline with reader, writer and fair policies and a starvation flag, C and Python examples for condition variables and read-write locks |
+| 12 | Deadlocks | Dining philosophers (4 strategies), Banker's algorithm |
+| 13 | Inter-process communication | Pipe and message-queue explorer (blocking, end of file, broken pipe), IPC cost comparison, C and Python examples for pipes, sockets and shared memory |
+| 14 | Memory management | First/best/worst-fit & fragmentation, paging address translation, **multi-level page-table walk with a TLB** (16-bit teaching layout, 32-bit x86, x86-64), C and Python code tabs, an opt-in "Going deeper" section |
+| 15 | Virtual memory | FIFO / LRU / OPT / Clock, Belady's anomaly, effective access time |
+| 16 | Disk scheduling & I/O | FCFS / SSTF / SCAN / C-SCAN / LOOK / C-LOOK |
+| 17 | File systems | Allocation methods, inode capacity calculator |
+| 18 | Storage reliability | RAID levels with failing disks, XOR parity and rebuild, rebuild-risk estimates, SSD write amplification and wear, journaling crash points, C and Python examples for parity and for a write-ahead log |
+| 19 | Beyond Windows, macOS & Linux | OS family tree, **compare tool** for 14 systems: Android, iOS, Qubes OS, Raspberry Pi OS, ChromeOS, FreeBSD, FreeRTOS, QNX and the IBM mainframe/midrange systems z/OS (MVS), z/VSE and IBM i |
+| 20 | Virtualization & containers | What-runs-on-what stacks, namespace explorer, CPU and memory control groups, VM-exit counter, C and Python examples for namespaces and resource limits |
 
 ### Animations
 
@@ -160,7 +161,7 @@ What is covered:
 
 * **Logic** (`js/lib/*`): textbook examples with known answers (e.g. FIFO/LRU/OPT = 15/12/9 faults, disk totals 640/236/331/382/299/322,
   Banker's safe sequence) plus property tests (invariants for every scheduler on random workloads, dining-philosopher safety).
-* **Data** (`tests/data.test.js`): quiz questions are well formed, glossary terms unique, modules numbered sequentially.
+* **Data** (`tests/data.test.js`): quiz questions are well formed, glossary terms unique, module ids permanent and numbers taken from the reading order.
 * **Pages** (`tests/pages.test.js`): every HTML page is loaded in jsdom with its real scripts. The tests check for script errors,
   broken links and images, every simulation mounting, and drive the controls (sliders, selects, buttons, the animation
   player and the OS compare tool) to confirm the numbers.
@@ -176,7 +177,7 @@ What is covered:
   Choices are shuffled when displayed.
 * **Glossary term / FAQ:** add to `js/data/glossary.js` or `js/data/faq.js`. In a lesson, `<dfn data-term="Deadlock">deadlock</dfn>`
   gives a hover definition that links to the glossary, and marks the spot the glossary links *back* to ("First discussed in
-  Module 11 (…)"). After adding or moving terms in lessons, run `npm run build:glossary` to regenerate
+  Module 12 (…)"). After adding or moving terms in lessons, run `npm run build:glossary` to regenerate
   `js/data/glossary-index.js`. The tests fail if that file is out of date, and every term must be discussed in some lesson.
 * **Study aids:** each module's learning objectives, takeaways and further-reading links are in `js/data/study.js` (one entry per module;
   a test checks the shape and that every link is `https`). Scenario questions are in `js/data/scenarios.js`. Flashcards come from the glossary.
@@ -197,8 +198,14 @@ What is covered:
 * **Lab:** put the script in `labs/code/`, add a page in `labs/` containing
   `<pre class="code" data-src="labs/code/yourlab.py"></pre>`, list it in `js/data/labs.js`, run `npm run build:labs`, and add
   a run-and-check test to `tests/labs.test.js`.
-* **Module:** add an entry to `js/data/modules.js` and create `modules/NN-slug.html` (copy an existing page).
+* **Module:** choose a short permanent id (for example `scheduling`), add an entry with that id to `js/data/modules.js`, put the id in
+  one part of `OSData.parts`, and create `modules/<id>.html` (copy an existing page). Then run `node tools/sync-module-numbers.js`.
   The navigation, home page cards and previous/next links update automatically.
+* **Module ids and numbers:** a module's id is its page address (`modules/scheduling.html`) and the key every data file uses, so it
+  never changes once published; a test lists the published ids. Its number ("Module 7") is not stored anywhere: it is the module's
+  position in `OSData.parts`. To reorder the course, move ids within the parts, then run `node tools/sync-module-numbers.js`, which
+  rewrites every "Module N" in the pages and data (`npm run check` fails until you do). Addresses from before ids existed, such as
+  `modules/06-scheduling.html`, redirect on the published site (`tools/build-redirects.js`).
 
 ## Contributing and changes
 

@@ -2,7 +2,7 @@
   "use strict";
   const { h } = OSUI;
   const host = document.getElementById("module-grid");
-  const byNum = Object.fromEntries(OSData.modules.map((m) => [m.n, m]));
+  const byId = Object.fromEntries(OSData.modules.map((m) => [m.id, m]));
   const KEY = "osc-parts-collapsed"; // a per-reader convenience; the page works without it
 
   // Which parts the reader folded away last time (never required).
@@ -20,8 +20,8 @@
 
   OSData.parts.forEach((part, i) => {
     const id = "part-" + part.id, gridId = id + "-modules";
-    const grid = h("ul", { class: "grid", id: gridId }, part.modules.map((n) => {
-      const m = byNum[n];
+    const grid = h("ul", { class: "grid", id: gridId }, part.modules.map((id) => {
+      const m = byId[id];
       return h("li", {}, h("a", { class: "card", href: `modules/${m.slug}.html` },
         h("span", { class: "num", text: `Module ${m.n}` }), h("h4", { text: m.title }), h("p", { text: m.summary }),
         h("div", {}, m.tags.map((t) => h("span", { class: "tag", text: t })))));
@@ -62,7 +62,7 @@
     });
     // So a folded part still shows how far along you are.
     sections.forEach((s) => {
-      const seen = s.part.modules.filter((n) => { const r = rows.find((x) => x.n === n); return r && r.visited; }).length;
+      const seen = s.part.modules.filter((id) => { const r = rows.find((x) => x.id === id); return r && r.visited; }).length;
       if (seen) s.count.textContent = `${s.part.modules.length} modules · ${seen} visited`;
     });
   }

@@ -44,8 +44,10 @@ function proseOf(el) {
 
 function pages() {
   const out = [];
-  const mods = fs.readdirSync(path.join(ROOT, "modules")).filter((f) => /^\d\d-.*\.html$/.test(f)).sort();
-  mods.forEach((f) => out.push({ file: `modules/${f}`, kind: "Lesson" }));
+  // Module pages are named by id (modules/<id>.html); list them in reading order from js/data/modules.js.
+  globalThis.window = globalThis;
+  require("../js/data/modules.js");
+  globalThis.OSData.readingOrder.forEach((id) => out.push({ file: `modules/${id}.html`, kind: "Lesson" }));
   out.push({ file: "pages/cheatsheet.html", kind: "Cheat sheet" });
   fs.readdirSync(path.join(ROOT, "labs")).filter((f) => /^\d\d-.*\.html$/.test(f)).sort().forEach((f) => out.push({ file: `labs/${f}`, kind: "Lab" }));
   fs.readdirSync(path.join(ROOT, "handson")).filter((f) => /^\d\d-.*\.html$/.test(f)).sort().forEach((f) => out.push({ file: `handson/${f}`, kind: "Lab" }));

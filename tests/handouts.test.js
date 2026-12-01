@@ -9,14 +9,14 @@
     L = require("../js/lib/handouts.js");
   } else L = window.OSLib;
   D = window.OSData;
-  const all = D.modules.map((m) => m.n);
+  const all = D.modules.map((m) => m.id);
 
   QUnit.module("handouts");
 
   QUnit.test("Modules print in the course reading order, only those chosen and only those that exist", (assert) => {
     assert.deepEqual(L.chosenModules(D.modules, all, D.readingOrder), D.readingOrder, "all modules, reading order");
-    assert.deepEqual(L.chosenModules(D.modules, [19, 3, 99, 1], D.readingOrder), [1, 3, 19], "chosen subset, unknown number dropped");
-    assert.deepEqual(L.chosenModules(D.modules, [5, 2], null), [2, 5], "numeric order without a reading order");
+    assert.deepEqual(L.chosenModules(D.modules, ["os-landscape", "security-depth", "nope", "fundamentals"], D.readingOrder), ["fundamentals", "security-depth", "os-landscape"], "chosen subset in reading order, unknown id dropped");
+    assert.deepEqual(L.chosenModules(D.modules, ["boot", "security"], null), ["security", "boot"], "the order of the module list without a reading order");
     assert.deepEqual(L.chosenModules(D.modules, [], D.readingOrder), []);
   });
 
@@ -25,10 +25,10 @@
     assert.equal(g.length, D.modules.length);
     g.forEach((b) => {
       assert.ok(b.objectives.length >= 3 && b.takeaways.length >= 2, `module ${b.n} has content`);
-      assert.deepEqual(b.objectives, D.study[b.n].objectives);
-      assert.notStrictEqual(b.objectives, D.study[b.n].objectives, "a copy, so printing can never change the data");
+      assert.deepEqual(b.objectives, D.study[b.id].objectives);
+      assert.notStrictEqual(b.objectives, D.study[b.id].objectives, "a copy, so printing can never change the data");
     });
-    assert.deepEqual(L.studyGuide([{ n: 1, title: "X" }], {}, [1], [1]), [{ n: 1, title: "X", summary: "", objectives: [], takeaways: [] }], "a module without notes still appears");
+    assert.deepEqual(L.studyGuide([{ id: "x", n: 1, title: "X" }], {}, ["x"], ["x"]), [{ id: "x", n: 1, title: "X", summary: "", objectives: [], takeaways: [] }], "a module without notes still appears");
   });
 
   QUnit.test("Question list: numbered 1..n, lettered choices, correct letter matches the bank", (assert) => {
@@ -46,18 +46,19 @@
   });
 
   QUnit.test("Limit per module, and a module with no chosen questions contributes none", (assert) => {
-    const some = L.questionList(D.modules, D.quizzes, [4, 6], D.readingOrder, 3);
+    const some = L.questionList(D.modules, D.quizzes, ["crypto", "processes"], D.readingOrder, 3);
     assert.equal(some.length, 6);
-    assert.deepEqual([...new Set(some.map((x) => x.mod))], [4, 6]);
+    assert.deepEqual([...new Set(some.map((x) => x.mod))], ["crypto", "processes"]);
+    assert.deepEqual([...new Set(some.map((x) => x.n))], [D.moduleById("crypto").n, D.moduleById("processes").n], "each carries its current number for the heading");
     assert.deepEqual(some.map((x) => x.number), [1, 2, 3, 4, 5, 6]);
     assert.equal(L.questionList(D.modules, D.quizzes, [], D.readingOrder, 5).length, 0);
   });
 
   QUnit.test("The worksheet never reveals an answer, and the key lines up with it", (assert) => {
-    const list = L.questionList(D.modules, D.quizzes, [1, 2, 3], D.readingOrder, 5);
+    const list = L.questionList(D.modules, D.quizzes, ["fundamentals", "security", "security-depth"], D.readingOrder, 5);
     const ws = L.worksheet(list), key = L.answerKey(list);
     ws.forEach((x) => {
-      assert.deepEqual(Object.keys(x).sort(), ["choices", "mod", "number", "q", "title"], "only the question side");
+      assert.deepEqual(Object.keys(x).sort(), ["choices", "mod", "n", "number", "q", "title"], "only the question side");
       assert.ok(!("answer" in x) && !("explain" in x));
     });
     assert.deepEqual(key.map((k) => k.number), ws.map((w) => w.number), "same numbers");

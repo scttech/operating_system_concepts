@@ -11,9 +11,9 @@
   const boxes = [];
   OSData.parts.forEach((part, i) => {
     const group = h("fieldset", { class: "exam-part" }, h("legend", { text: `Part ${i + 1}: ${part.title}` }));
-    part.modules.forEach((n) => {
-      const m = OSData.modules.find((x) => x.n === n), count = OSData.quizzes.filter((q) => q.mod === n).length;
-      const cb = h("input", { type: "checkbox", value: n, checked: true });
+    part.modules.forEach((id) => {
+      const m = OSData.moduleById(id), count = OSData.quizzes.filter((q) => q.mod === id).length;
+      const cb = h("input", { type: "checkbox", value: id, checked: true });
       boxes.push(cb);
       group.append(h("label", { class: "pick" }, cb, ` ${m.n}. ${m.title} `, h("span", { class: "small", text: `(${count} questions)` })));
     });
@@ -24,7 +24,7 @@
 
   $("setup").addEventListener("submit", (e) => {
     e.preventDefault();
-    const mods = boxes.filter((b) => b.checked).map((b) => +b.value);
+    const mods = boxes.filter((b) => b.checked).map((b) => b.value);
     if (!mods.length) { $("setup-msg").textContent = "Choose at least one module."; return; }
     $("setup-msg").textContent = "";
     start(mods, +$("count").value, +$("time").value);
@@ -32,7 +32,7 @@
 
   // ----- running -----
   function start(mods, count, timeFactor) {
-    exam = L.buildExam(OSData.quizzes, { mods, count });
+    exam = L.buildExam(OSData.quizzes, { mods, count, order: OSData.readingOrder });
     answers = exam.items.map(() => null);
     startedAt = now();
     announced = {};
@@ -76,18 +76,19 @@
     exam.items.forEach((it, i) => { if (answers[i] !== null && P) P.answer(it.q.mod, it.q.q, answers[i] === it.q.answer); });
     if (P) P.exam({ mods: exam.mods, total: s.total, correct: s.correct, seconds });
     $("exam").hidden = true; $("results").hidden = false;
-    const mods = Object.keys(s.byModule).map(Number).sort((a, b) => a - b);
+    const mods = OSData.readingOrder.filter((id) => s.byModule[id]);
+    const modLink = (id) => { const m = OSData.moduleById(id); return h("a", { href: base + `modules/${m.slug}.html`, text: `${m.n}. ${m.title}` }); };
     $("results").replaceChildren(
       h("h2", { id: "score", text: `Score: ${s.correct} of ${s.total} (${s.percent}%)` }),
       h("p", {}, `${s.wrong} wrong, ${s.unanswered} left blank. Time used: ${L.formatClock(seconds)}.${timedOut ? " The time limit ended the exam." : ""}`),
       h("table", { class: "compact" }, h("thead", {}, h("tr", {}, ["Module", "Right", "Of"].map((t) => h("th", { text: t })))),
-        h("tbody", {}, mods.map((n) => h("tr", {}, h("td", {}, h("a", { href: base + `modules/${OSData.modules.find((m) => m.n === n).slug}.html`, text: `${n}. ${OSData.modules.find((m) => m.n === n).title}` })), h("td", { text: s.byModule[n].correct }), h("td", { text: s.byModule[n].total }))))),
+        h("tbody", {}, mods.map((id) => h("tr", {}, h("td", {}, modLink(id)), h("td", { text: s.byModule[id].correct }), h("td", { text: s.byModule[id].total }))))),
       s.misses.length ? h("h3", { text: `Review: ${s.misses.length} to look at again` }) : h("p", { class: "status-ok", text: "Every question was right." }),
       ...s.misses.map(({ item, chosen }) => h("div", { class: "q review" },
         h("p", { class: "stem", text: item.q.q }),
         h("p", {}, chosen === null ? h("em", { text: "You left this blank. " }) : h("span", {}, "You chose: ", h("span", { class: "status-bad", text: item.q.choices[chosen] }), ". "), "Correct answer: ", h("strong", { class: "status-ok", text: item.q.choices[item.q.answer] }), "."),
         h("p", { class: "small", text: item.q.explain }),
-        h("p", { class: "small" }, "Module: ", h("a", { href: base + `modules/${OSData.modules.find((m) => m.n === item.q.mod).slug}.html`, text: `${item.q.mod}. ${OSData.modules.find((m) => m.n === item.q.mod).title}` })))),
+        h("p", { class: "small" }, "Module: ", modLink(item.q.mod)))),
       h("div", { class: "row" }, h("button", { class: "btn", id: "again", type: "button", text: "New exam" }), h("a", { class: "btn secondary", href: "progress.html", text: "My progress" })));
     $("again").addEventListener("click", () => { $("results").hidden = true; $("setup").hidden = false; exam = null; window.scrollTo && window.scrollTo(0, 0); });
     $("score").setAttribute("tabindex", "-1"); $("score").focus();

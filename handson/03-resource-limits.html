@@ -26,8 +26,8 @@
   <p class="eyebrow">Hands-on with Docker · Lab 3</p>
   <h1>Resource limits (cgroups)</h1>
   <p class="lead">Namespaces limit what a process can <em>see</em>. Control groups (cgroups) limit what it can <em>use</em>. Set a memory limit and a CPU limit, and watch the kernel enforce both.</p>
-  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/06-scheduling.html">Module 6 CPU Scheduling</a>, <a href="../modules/13-memory.html">Module 13 Memory Management</a>, <a href="../modules/19-virtualization.html">Module 19 Virtualization &amp; Containers</a></span></div>
-  <p><b>Concept link:</b> the <a href="../modules/19-virtualization.html#cgroups">control-group simulators in Module 19</a> model exactly what you will do here, and <a href="../modules/06-scheduling.html">Module 6</a> explains the scheduler that enforces the CPU limit.</p>
+  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/scheduling.html">Module 7 CPU Scheduling</a>, <a href="../modules/memory.html">Module 14 Memory Management</a>, <a href="../modules/virtualization.html">Module 20 Virtualization &amp; Containers</a></span></div>
+  <p><b>Concept link:</b> the <a href="../modules/virtualization.html#cgroups">control-group simulators in Module 20</a> model exactly what you will do here, and <a href="../modules/scheduling.html">Module 7</a> explains the scheduler that enforces the CPU limit.</p>
 
   <h2>What you will learn</h2>
   <ul>
@@ -114,7 +114,7 @@ docker run --rm --label oslab=true --cpus=0.5 oslab-03-lab workload.py io</code>
       <pre class="output"><code>cpu: wall-clock 2.1 s, CPU time 2.1 s, CPU share 100%
 cpu: wall-clock 4.1 s, CPU time 2.1 s, CPU share 51%
 io: wall-clock 2.0 s, CPU time 0.0 s, CPU share 0%</code></pre>
-      <p class="why"><b>Why this matters:</b> the same amount of computing (2.1 seconds of CPU) took twice as long on the clock with <code>--cpus=0.5</code>, because the kernel's scheduler let the container run for only half of each period and made it wait for the rest. The waiting job did not slow down at all: it was not using the CPU, so the quota never applied. Limits slow <em>CPU-bound</em> work and leave <em>I/O-bound</em> work (waiting for disks, networks or people) almost alone. <a href="../modules/06-scheduling.html">Module 6</a> explains the two kinds of workload.</p>
+      <p class="why"><b>Why this matters:</b> the same amount of computing (2.1 seconds of CPU) took twice as long on the clock with <code>--cpus=0.5</code>, because the kernel's scheduler let the container run for only half of each period and made it wait for the rest. The waiting job did not slow down at all: it was not using the CPU, so the quota never applied. Limits slow <em>CPU-bound</em> work and leave <em>I/O-bound</em> work (waiting for disks, networks or people) almost alone. <a href="../modules/scheduling.html">Module 7</a> explains the two kinds of workload.</p>
     </li>
     <li>
       <h3>Watch a running container with <code>docker stats</code></h3>

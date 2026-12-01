@@ -1,0 +1,22 @@
+{
+  "fundamentals": 1,
+  "security": 2,
+  "security-depth": 3,
+  "crypto": 4,
+  "boot": 5,
+  "processes": 6,
+  "scheduling": 7,
+  "threads": 8,
+  "advanced-scheduling": 9,
+  "synchronization": 10,
+  "monitors": 11,
+  "deadlocks": 12,
+  "ipc": 13,
+  "memory": 14,
+  "virtual-memory": 15,
+  "disk-io": 16,
+  "file-systems": 17,
+  "storage-reliability": 18,
+  "os-landscape": 19,
+  "virtualization": 20
+}

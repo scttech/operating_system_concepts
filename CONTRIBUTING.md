@@ -67,6 +67,9 @@ a practice problem, a lab, a glossary term, an FAQ entry, a study aid. In short:
   versions are compiled and run by the tests. The Python note should say honestly when the idea is clearer in C, or contrived in Python.
 * A **module** must be added to exactly one part in `OSData.parts`, have `js/data/study.js` entries, quiz questions (six or more), and a
   *Going deeper* block. The tests check each of these.
+* A module's **id** (its page is `modules/<id>.html`) is permanent: never rename or remove one, because links from outside the site use
+  it. Refer to modules by id in data (`mod: "scheduling"`), never by number. Numbers come from the reading order; after moving or adding
+  a module, run `node tools/sync-module-numbers.js` to update the "Module N" wording.
 * **Quiz questions** have four choices, one answer, and an explanation that teaches rather than just confirms.
 * A **hands-on (Docker) lab** is a page in `handson/` plus an entry in `js/data/handson.js` and four to six knowledge checks there. Follow the template of the
   existing labs, give every container the `oslab-<lab number>-…` name and the `oslab=true` label, pin image tags, use no double quotes in commands (older Windows PowerShell

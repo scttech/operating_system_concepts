@@ -18,12 +18,12 @@
     $("overview").replaceChildren(...[[`${s.visitedCount} of ${s.moduleCount}`, "modules visited"], [`${s.mastered} of ${s.questions}`, "quiz questions mastered"], [String(s.exams.length), "exams taken"], [String(s.cards.known), "flashcards known"]]
       .map(([v, k]) => h("div", { class: "metric" }, h("b", { text: v }), h("span", { text: k }))));
 
-    const byNum = Object.fromEntries(s.rows.map((r) => [r.n, r]));
+    const byId = Object.fromEntries(s.rows.map((r) => [r.id, r]));
     $("modules").replaceChildren(...OSData.parts.map((part, i) => h("section", { class: "part" },
       h("h2", { text: `Part ${i + 1}: ${part.title}` }),
       h("div", { class: "table-scroll" }, h("table", { class: "compact" }, h("thead", {}, h("tr", {}, ["Module", "First visited", "Questions mastered", "Right of answered"].map((t) => h("th", { text: t })))),
-        h("tbody", {}, part.modules.map((n) => {
-          const r = byNum[n], m = OSData.modules.find((x) => x.n === n);
+        h("tbody", {}, part.modules.map((id) => {
+          const r = byId[id], m = OSData.moduleById(id);
           return h("tr", {}, h("td", {}, h("a", { href: base + `modules/${m.slug}.html`, text: `${m.n}. ${m.title}` })), h("td", { text: r.visited || "not yet" }),
             h("td", {}, bar(r.percent, `${r.mastered} of ${r.total} mastered`), h("span", { class: "small", text: ` ${r.mastered} of ${r.total}` })),
             h("td", { text: r.answered ? `${r.correct} of ${r.answered}` : "none yet" }));
@@ -32,7 +32,7 @@
     $("cards-summary").replaceChildren(s.cards.seen ? `You have seen ${s.cards.seen} cards: ${s.cards.known} known, ${s.cards.learning} still learning. ` : "No flashcards reviewed yet. ", h("a", { href: "flashcards.html", text: "Practice flashcards" }), ".");
     $("exams").replaceChildren(s.exams.length
       ? h("div", { class: "table-scroll" }, h("table", { class: "compact" }, h("thead", {}, h("tr", {}, ["Date", "Modules", "Score", "Time"].map((t) => h("th", { text: t })))),
-        h("tbody", {}, s.exams.slice().reverse().map((e) => h("tr", {}, h("td", { text: e.date }), h("td", { text: e.mods.join(", ") }), h("td", { text: `${e.correct} of ${e.total} (${Math.round((e.correct / e.total) * 100)}%)` }), h("td", { text: `${Math.floor(e.seconds / 60)}:${String(e.seconds % 60).padStart(2, "0")}` }))))))
+        h("tbody", {}, s.exams.slice().reverse().map((e) => h("tr", {}, h("td", { text: e.date }), h("td", { text: e.mods.map((id) => (OSData.moduleById(id) || { n: "?" }).n).join(", ") }), h("td", { text: `${e.correct} of ${e.total} (${Math.round((e.correct / e.total) * 100)}%)` }), h("td", { text: `${Math.floor(e.seconds / 60)}:${String(e.seconds % 60).padStart(2, "0")}` }))))))
       : h("p", {}, "No exams yet. ", h("a", { href: "exam.html", text: "Take a timed exam" }), "."));
     document.querySelectorAll(".table-scroll").forEach((t) => OSUI.watchScroll(t));
   }

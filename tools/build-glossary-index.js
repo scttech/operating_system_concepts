@@ -67,12 +67,12 @@ function buildIndex() {
       const term = byLower.get(el.getAttribute("data-term").toLowerCase());
       if (!term || seen.has(term)) return;
       seen.add(term);
-      add(term, "dfn", { m: m.n, kind: "dfn", id: `term-${slug(term)}`, where });
+      add(term, "dfn", { m: m.id, kind: "dfn", id: `term-${slug(term)}`, where });
     });
     const text = main.textContent.replace(/\s+/g, " ");
     for (const g of data.glossary) {
       if (seen.has(g.term)) continue;
-      if (countMentions(text, g.term) >= MIN_MENTIONS) add(g.term, "mention", { m: m.n, kind: "mention" });
+      if (countMentions(text, g.term) >= MIN_MENTIONS) add(g.term, "mention", { m: m.id, kind: "mention" });
     }
   }
   const index = {};

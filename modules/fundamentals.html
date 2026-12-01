@@ -6,12 +6,12 @@
 <title>Module 1: OS Fundamentals &amp; System Calls — OS Concepts</title>
 <meta name="description" content="What an operating system does, kernel vs. user mode, interrupts, and a step-by-step system call walkthrough.">
 <!-- social:start -->
-<link rel="canonical" href="https://scttech.github.io/operating_system_concepts/modules/01-fundamentals.html">
+<link rel="canonical" href="https://scttech.github.io/operating_system_concepts/modules/fundamentals.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Operating System Concepts">
 <meta property="og:title" content="Module 1: OS Fundamentals &amp; System Calls — OS Concepts">
 <meta property="og:description" content="What an operating system does, kernel vs. user mode, interrupts, and a step-by-step system call walkthrough.">
-<meta property="og:url" content="https://scttech.github.io/operating_system_concepts/modules/01-fundamentals.html">
+<meta property="og:url" content="https://scttech.github.io/operating_system_concepts/modules/fundamentals.html">
 <meta property="og:image" content="https://scttech.github.io/operating_system_concepts/images/logo-hero.jpg">
 <meta property="og:image:width" content="1000">
 <meta property="og:image:height" content="563">
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="../css/style.css">
 <link rel="icon" type="image/png" href="../images/favicon.png">
 </head>
-<body data-root="../" data-module="1">
+<body data-root="../" data-module="fundamentals">
 <main>
   <p class="eyebrow">Module 1</p>
   <h1>OS Fundamentals &amp; System Calls</h1>
@@ -38,7 +38,7 @@
     <li><b>Control program:</b> supervises execution to prevent errors and improper use of the computer.</li>
   </ul>
   <p>The <dfn data-term="Kernel">kernel</dfn> is the always-resident core that performs these jobs. Everything else (shells, compilers, browsers, even the GUI) is just a program that asks the kernel for help.</p>
-  <p>The kernel does not start itself. When the machine powers on, firmware runs a <dfn data-term="Boot loader">boot loader</dfn>, a small program that finds the kernel on disk, loads it into memory and starts it. <a href="04-boot.html">Module 4</a> follows the whole boot, step by step.</p>
+  <p>The kernel does not start itself. When the machine powers on, firmware runs a <dfn data-term="Boot loader">boot loader</dfn>, a small program that finds the kernel on disk, loads it into memory and starts it. <a href="boot.html">Module 5</a> follows the whole boot, step by step.</p>
 
   <h2 id="modes">Kernel mode and user mode</h2>
   <p>The CPU has a <em>mode bit</em>. In <dfn data-term="User mode">user mode</dfn> only a safe subset of instructions is allowed. In <dfn data-term="Kernel mode">kernel mode</dfn> every instruction and every memory address is available. Privileged instructions (changing page tables, disabling interrupts, talking to devices, halting the CPU) fault if tried in user mode. That hardware enforcement is what makes protection possible.</p>
@@ -101,7 +101,7 @@ print("C")                        # (3) ...and the buffer is written out later: 
     </tbody>
   </table>
   <div class="callout warn"><p><b>Common confusion:</b> the OS is not the shell, the GUI or the whole distribution. The kernel is the privileged core; the rest is user-space software.</p></div>
-  <div class="callout"><p><b>Beyond the big three:</b> phones, cars, single-board computers and mainframes make very different choices about these same ideas. See <a href="18-os-landscape.html">Module 18</a> to compare Android, iOS, Qubes OS, Raspberry Pi OS, real-time systems and IBM's z/OS, z/VSE and IBM i.</p></div>
+  <div class="callout"><p><b>Beyond the big three:</b> phones, cars, single-board computers and mainframes make very different choices about these same ideas. See <a href="os-landscape.html">Module 19</a> to compare Android, iOS, Qubes OS, Raspberry Pi OS, real-time systems and IBM's z/OS, z/VSE and IBM i.</p></div>
 
   <details class="deeper">
     <summary><span class="badge">Advanced</span>Going deeper: how a system call really enters the kernel</summary>
@@ -119,7 +119,7 @@ print("C")                        # (3) ...and the buffer is written out later: 
   </div>
 
   <h2 id="quiz">Check your understanding</h2>
-  <div data-quiz="1"></div>
+  <div data-quiz="fundamentals"></div>
 </main>
 <script src="../js/vendor/d3.min.js"></script>
 <script src="../js/data/modules.js"></script>
@@ -136,6 +136,6 @@ print("C")                        # (3) ...and the buffer is written out later: 
 <script src="../js/progress.js"></script>
 <script src="../js/quiz.js"></script>
 <script src="../js/lib/share.js"></script>
-<script src="../js/sims/m01-syscall.js"></script>
+<script src="../js/sims/fundamentals.js"></script>
 </body>
 </html>

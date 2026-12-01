@@ -19,7 +19,11 @@
    */
   function buildExam(quizzes, opts) {
     const o = opts || {}, rnd = o.rnd || Math.random;
-    const mods = (o.mods && o.mods.length ? o.mods : [...new Set(quizzes.map((q) => q.mod))]).slice().sort((a, b) => a - b);
+    // Modules are ids; put them in course order (o.order, the reading order), or else the order they first appear in the bank.
+    const order = o.order && o.order.length ? o.order : [...new Set(quizzes.map((q) => q.mod))];
+    const rank = (id) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+    const byOrder = (a, b) => rank(a) - rank(b);
+    const mods = [...new Set(o.mods && o.mods.length ? o.mods : quizzes.map((q) => q.mod))].sort(byOrder);
     const pools = mods.map((m) => shuffle(quizzes.filter((q) => q.mod === m), rnd)).filter((p) => p.length);
     const available = pools.reduce((a, p) => a + p.length, 0);
     if (!available) throw new Error("no questions for those modules");
@@ -29,7 +33,7 @@
       shuffle(pools, rnd).forEach((p) => { if (picked.length < count && round < p.length) picked.push(p[round]); });
     }
     const items = shuffle(picked, rnd).map((q) => ({ q, order: shuffle(q.choices.map((_, i) => i), rnd) }));
-    return { items, mods: [...new Set(items.map((it) => it.q.mod))].sort((a, b) => a - b) };
+    return { items, mods: [...new Set(items.map((it) => it.q.mod))].sort(byOrder) };
   }
 
   /** answers[i] is the ORIGINAL choice index picked for item i, or null/undefined if left blank. */

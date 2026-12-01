@@ -32,9 +32,9 @@
     const d = data || {}, docs = [];
     const add = (kind, title, where, url, text, matchTitle) => docs.push({ kind, title, where, url, text, lt: (matchTitle || title).toLowerCase(), lw: (where || "").toLowerCase(), lx: text.toLowerCase() });
     (d.modules || []).forEach((m) => add("Module", `${m.n}. ${m.title}`, "Module overview", `modules/${m.slug}.html`, `${m.summary} ${(m.tags || []).join(" ")}`, m.title));
-    const bySlug = Object.fromEntries((d.modules || []).map((m) => [m.n, m]));
-    Object.entries(d.study || {}).forEach(([n, st]) => {
-      const m = bySlug[n];
+    const byId = Object.fromEntries((d.modules || []).map((m) => [m.id, m]));
+    Object.entries(d.study || {}).forEach(([id, st]) => {
+      const m = byId[id];
       if (!m) return;
       const where = `Module ${m.n}: ${m.title}`, url = `modules/${m.slug}.html`;
       add("Lesson", "What you should be able to do", where, `${url}#objectives`, st.objectives.join(" "));
@@ -46,13 +46,13 @@
     (d.faq || []).forEach((f) => add("FAQ", f.q, f.group, "pages/faq.html", stripTags(f.a)));
     (d.labs || []).forEach((l) => add("Lab", `Lab ${l.n}: ${l.title}`, "Lab overview", `labs/${l.slug}.html`, `${l.summary} ${l.platform || ""}`));
     (d.handson || []).forEach((l) => add("Lab", `Hands-on Lab ${l.n}: ${l.title}`, "Hands-on with Docker (optional)", `handson/${l.slug}.html`, `${l.summary} Docker containers`));
-    (d.osList || []).forEach((o) => add("Operating system", o.name, o.group, `modules/18-os-landscape.html#compare=${o.id}`,
+    (d.osList || []).forEach((o) => add("Operating system", o.name, o.group, `modules/os-landscape.html#compare=${o.id}`,
       [o.tagline, o.category, o.maker, o.uses, o.kernel, o.scheduling, o.memory, o.files, o.security, o.strengths, o.tradeoffs, o.fact].filter(Boolean).join(" ")));
     (d.paths || []).forEach((p) => add("Study path", p.title, "Study paths", `pages/paths.html#${p.id}`, [p.who, p.goal, ...p.steps.map((s) => `${s.label} ${s.note}`)].join(" ")));
     (d.modules || []).forEach((m) => {
-      const prompts = (d.prompts || {})[m.n], notes = (d.teaching || {})[m.n], where = `Module ${m.n}: ${m.title}`;
+      const prompts = (d.prompts || {})[m.id], notes = (d.teaching || {})[m.id], where = `Module ${m.n}: ${m.title}`;
       if (prompts) add("Prompt", "Think, discuss, write", where, `modules/${m.slug}.html#think-and-discuss`, prompts.map((q) => q.text).join(" "));
-      if (notes) add("Teaching note", "Misconceptions, demonstration and what to listen for", where, `pages/teaching.html#module-${m.n}`,
+      if (notes) add("Teaching note", "Misconceptions, demonstration and what to listen for", where, `pages/teaching.html#module-${m.id}`,
         [...notes.misconceptions.map((x) => x.join(" ")), ...notes.demos.map((x) => `${x.title} ${x.steps.join(" ")}`), ...notes.listen].join(" "));
     });
     TOOLS.forEach(([title, url, text]) => add("Study tool", title, "Study tools", url, text));

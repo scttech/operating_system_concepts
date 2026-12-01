@@ -5,7 +5,7 @@
   const root = body.dataset.root || "";
   const modules = (window.OSData && window.OSData.modules) || [];
   const page = body.dataset.page || "";
-  const modNum = body.dataset.module ? +body.dataset.module : null;
+  const modId = body.dataset.module || null;   // a module page's permanent id
 
   // Theme (persisted, but never required)
   try {
@@ -30,9 +30,9 @@
   const modSel = document.createElement("select");
   modSel.setAttribute("aria-label", "Jump to module");
   const parts = (window.OSData && window.OSData.parts) || [];
-  const optionFor = (m) => `<option value="${m.slug}"${m.n === modNum ? " selected" : ""}>${m.n}. ${m.title}</option>`;
+  const optionFor = (m) => `<option value="${m.slug}"${m.id === modId ? " selected" : ""}>${m.n}. ${m.title}</option>`;
   modSel.innerHTML = '<option value="">Modules…</option>' + (parts.length
-    ? parts.map((pt, k) => `<optgroup label="Part ${k + 1}: ${pt.title}">${pt.modules.map((n) => modules.find((m) => m.n === n)).filter(Boolean).map(optionFor).join("")}</optgroup>`).join("")
+    ? parts.map((pt, k) => `<optgroup label="Part ${k + 1}: ${pt.title}">${pt.modules.map((id) => modules.find((m) => m.id === id)).filter(Boolean).map(optionFor).join("")}</optgroup>`).join("")
     : modules.map(optionFor).join(""));
   modSel.addEventListener("change", () => { if (modSel.value) location.href = `${root}modules/${modSel.value}.html`; });
   nav.append(modSel);
@@ -99,9 +99,9 @@
   }
 
   // Prev/next pager on module pages
-  if (modNum && main) {
-    const order = ((window.OSData && window.OSData.readingOrder) || modules.map((m) => m.n)).map((n) => modules.find((m) => m.n === n)).filter(Boolean);
-    const i = order.findIndex((m) => m.n === modNum);
+  if (modId && main) {
+    const order = ((window.OSData && window.OSData.readingOrder) || modules.map((m) => m.id)).map((id) => modules.find((m) => m.id === id)).filter(Boolean);
+    const i = order.findIndex((m) => m.id === modId);
     const pager = document.createElement("div");
     pager.className = "pager";
     const mk = (m, label) => {
@@ -112,7 +112,9 @@
     pager.append(i > 0 ? mk(order[i - 1], `← ${order[i - 1].n}. ${order[i - 1].title}`) : document.createElement("span"));
     pager.append(i >= 0 && i < order.length - 1 ? mk(order[i + 1], `${order[i + 1].n}. ${order[i + 1].title} →`) : document.createElement("span"));
     // Show where this module sits in the course, next to its number.
-    const where = window.OSData && window.OSData.partOf && window.OSData.partOf(modNum), eyebrow = main.querySelector(".eyebrow");
+    const where = window.OSData && window.OSData.partOf && window.OSData.partOf(modId), eyebrow = main.querySelector(".eyebrow");
+    const me = order[i];
+    if (eyebrow && me) eyebrow.textContent = `Module ${me.n}`;   // the number comes from the reading order, so the page can never show a stale one
     if (where && eyebrow) {
       const a = document.createElement("a");
       a.href = `${root}index.html#part-${where.part.id}`; a.textContent = `Part ${where.number}: ${where.part.title}`;
@@ -122,7 +124,7 @@
   }
 
   // Study aids from js/data/study.js: objectives under the introduction, key takeaways before the quiz, further reading after it.
-  const study = window.OSData && window.OSData.study && modNum ? window.OSData.study[modNum] : null;
+  const study = window.OSData && window.OSData.study && modId ? window.OSData.study[modId] : null;
   if (study && main) {
     const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); e.append(...kids); return e; };
     const list = (items) => el("ul", {}, ...items.map((t) => el("li", {}, t)));
@@ -132,7 +134,7 @@
       const quizHeading = quiz.previousElementSibling && quiz.previousElementSibling.tagName === "H2" ? quiz.previousElementSibling : quiz;
       quizHeading.before(el("section", { class: "study takeaways", "aria-labelledby": "key-takeaways" }, el("h2", { id: "key-takeaways" }, "Key takeaways"), list(study.takeaways)));
       // Discussion and journal prompts (js/data/prompts.js): for a group, a journal or an exit ticket.
-      const prompts = window.OSLib && OSLib.promptsFor ? OSLib.promptsFor(modNum, window.OSData) : [];
+      const prompts = window.OSLib && OSLib.promptsFor ? OSLib.promptsFor(modId, window.OSData) : [];
       if (prompts.length) {
         const items = prompts.map((p) => el("li", {}, el("b", {}, p.kind + ": "), p.text, ...(p.href ? [" ", el("a", { href: root + p.href }, p.label || "Open")] : [])));
         quizHeading.before(el("section", { class: "study prompts", "aria-labelledby": "think-and-discuss" }, el("h2", { id: "think-and-discuss" }, "Think, discuss, write"),

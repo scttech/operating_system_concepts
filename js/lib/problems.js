@@ -9,7 +9,7 @@
  */
 (function (root, factory) {
   const deps = typeof module === "object" && module.exports
-    ? ["scheduling", "paging", "disk", "banker", "memory", "misc"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
+    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
     : root.OSLib;
   const api = factory(deps);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -32,7 +32,7 @@
   // ---------- 1. CPU scheduling ----------
   const SCHED_NAMES = { FCFS: "First-Come, First-Served (FCFS)", SJF: "non-preemptive Shortest Job First (SJF)", SRTF: "Shortest Remaining Time First (SRTF, preemptive SJF)", RR: "Round Robin" };
   const scheduling = {
-    title: "CPU scheduling", module: 6,
+    title: "CPU scheduling", module: "scheduling",
     random(rng, level) {
       const algo = pick(rng, level === 1 ? ["FCFS", "SJF"] : ["FCFS", "SJF", "SRTF", "RR"]);
       const n = level === 1 ? 3 : 4;
@@ -62,7 +62,7 @@
 
   // ---------- 2. Page replacement ----------
   const pagerepl = {
-    title: "Page replacement", module: 14,
+    title: "Page replacement", module: "virtual-memory",
     random(rng, level) {
       const algo = pick(rng, level === 1 ? ["FIFO", "LRU"] : ["FIFO", "LRU", "OPT"]);
       const frames = level === 1 ? 3 : pick(rng, [3, 4]);
@@ -100,7 +100,7 @@
   }
   const DISK_NAMES = { FCFS: "FCFS", SSTF: "SSTF (shortest seek time first)", SCAN: "SCAN (elevator)", CSCAN: "C-SCAN", LOOK: "LOOK", CLOOK: "C-LOOK" };
   const disk = {
-    title: "Disk scheduling", module: 15,
+    title: "Disk scheduling", module: "disk-io",
     random(rng, level) {
       const algo = pick(rng, level === 1 ? ["FCFS", "SSTF"] : ["FCFS", "SSTF", "SCAN", "CSCAN", "LOOK", "CLOOK"]);
       const n = level === 1 ? 6 : 8;
@@ -133,7 +133,7 @@
 
   // ---------- 4. Paging address translation ----------
   const paging = {
-    title: "Paging", module: 13,
+    title: "Paging", module: "memory",
     random(rng, level) {
       const pageSize = pick(rng, [256, 512, 1024]), pages = level === 1 ? 6 : 8;
       const pt = sample(rng, Array.from({ length: 16 }, (_, i) => i), pages);   // page table: page i -> frame pt[i]
@@ -156,7 +156,7 @@
 
   // ---------- 5. Effective access time ----------
   const eat = {
-    title: "Effective access time", module: 14,
+    title: "Effective access time", module: "virtual-memory",
     random(rng, level) {
       const variant = level === 1 ? "fault" : pick(rng, ["fault", "tlb"]);
       if (variant === "fault") return { variant, memNs: pick(rng, [100, 200]), faultMs: pick(rng, [5, 8, 10]), p: pick(rng, [0.001, 0.0005, 0.002, 0.0001]) };
@@ -199,7 +199,7 @@
   }
   const bankerTables = (s) => table(["Process", "Allocation (A B C)", "Max (A B C)"], s.alloc.map((row, i) => [`P${i}`, row.join(" "), s.max[i].join(" ")])) + `<p>Available = <b>${vec(s.available)}</b></p>`;
   const banker = {
-    title: "Banker's algorithm", module: 11,
+    title: "Banker's algorithm", module: "deadlocks",
     random(rng, level) {
       const n = pick(rng, level === 1 ? [4] : [4, 5]), kind = level === 2 && rng() < 0.5 ? "request" : "safe";
       const state = bankerState(rng, n, 3, rng() < 0.5);
@@ -243,7 +243,7 @@
   // ---------- 7. Memory allocation ----------
   const POLICY = { first: "first-fit", best: "best-fit", worst: "worst-fit" };
   const memalloc = {
-    title: "Memory allocation", module: 13,
+    title: "Memory allocation", module: "memory",
     random(rng, level) {
       const sizes = sample(rng, [100, 150, 200, 250, 300, 350, 400, 500, 600, 700], 5);
       const biggest = Math.max(...sizes);
@@ -278,7 +278,7 @@
 
   // ---------- 8. Inode maximum file size ----------
   const inode = {
-    title: "File size with inodes", module: 16,
+    title: "File size with inodes", module: "file-systems",
     random(rng, level) {
       return { blockSize: pick(rng, [512, 1024, 2048, 4096, 8192]), ptrSize: level === 1 ? 4 : pick(rng, [4, 8]), direct: pick(rng, [8, 10, 12, 15]), levels: level === 1 ? 1 : pick(rng, [1, 2]) };
     },
@@ -300,7 +300,7 @@
 
   // ---------- 9. Amdahl's law ----------
   const amdahl = {
-    title: "Amdahl's law", module: 7,
+    title: "Amdahl's law", module: "threads",
     random(rng, level) {
       return { variant: level === 2 && rng() < 0.4 ? "limit" : "speedup", p: pick(rng, [0.5, 0.6, 0.75, 0.8, 0.9, 0.95]), n: pick(rng, [2, 4, 8, 16]) };
     },
@@ -320,7 +320,7 @@
 
   // ---------- 10. Unix permissions ----------
   const perms = {
-    title: "Unix permissions", module: 2,
+    title: "Unix permissions", module: "security",
     random(rng, level) {
       const octal = () => `${rint(rng, 4, 7)}${pick(rng, [0, 4, 5, 6, 7])}${pick(rng, [0, 4, 5])}`;
       const variant = level === 1 ? "o2s" : pick(rng, ["o2s", "s2o", "umask"]);
@@ -341,7 +341,35 @@
     }
   };
 
-  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms };
+  // ---------- 11. RSA with small numbers ----------
+  const rsa = {
+    title: "RSA keys", module: "crypto",
+    random(rng, level) {
+      const primes = level === 1 ? [3, 5, 7, 11, 13] : [11, 13, 17, 19, 23, 29, 31];
+      const exponents = (phi) => [3, 5, 7, 11, 13, 17].filter((e) => e < phi && L.gcd(e, phi) === 1 && L.modInverse(e, phi) !== e);   // d = e makes a poor exercise
+      let p, q, es;
+      do { p = pick(rng, primes); q = pick(rng, primes); es = p === q ? [] : exponents((p - 1) * (q - 1)); } while (es.length === 0);
+      const e = pick(rng, es), variant = level === 1 ? "d" : pick(rng, ["d", "encrypt"]);
+      return { variant, p, q, e, m: rint(rng, 2, Math.min(p * q - 1, 40)) };
+    },
+    build({ variant, p, q, e, m }) {
+      const k = L.rsaKeys(p, q, e), n = k.n, phi = k.phi, d = k.d;
+      const keySteps = [`n = p × q = ${p} × ${q} = ${n}.`, `φ(n) = (p − 1)(q − 1) = ${p - 1} × ${q - 1} = ${phi}.`,
+        `d is the number with e × d = 1 (mod φ(n)): try d = 1, 2, 3, … (or use the extended Euclidean algorithm). ${e} × ${d} = ${e * d} = ${Math.floor(e * d / phi)} × ${phi} + 1, so <b>d = ${d}</b>.`];
+      if (variant === "d") return { title: "RSA private key", answerType: "number", answer: d, answerText: String(d), tolerance: 0, unit: "",
+        prompt: `<p>An RSA key is made from the primes <b>p = ${p}</b> and <b>q = ${q}</b> with public exponent <b>e = ${e}</b>. What is the private exponent <b>d</b>?</p>`,
+        steps: keySteps, hint: "Compute φ(n) = (p − 1)(q − 1), then find d between 1 and φ(n) with (e × d) mod φ(n) = 1." };
+      const c = L.rsaEncrypt(m, k.publicKey);
+      return { title: "RSA encryption", answerType: "number", answer: c, answerText: String(c), tolerance: 0, unit: "",
+        prompt: `<p>Using the RSA public key <b>(e, n) = (${e}, ${n})</b>, encrypt the message <b>m = ${m}</b>. What is the ciphertext c = m<sup>e</sup> mod n?</p>`,
+        steps: [`c = ${m}<sup>${e}</sup> mod ${n}. Reduce after every multiplication so the numbers stay small:`,
+          L.modPow(m, e, n, true).steps.map((s) => s.op === "square" ? `square: ${s.from}² mod ${n} = ${s.result}` : `multiply the result by ${s.by}: ${s.result}`).join("; ") + ".",
+          `<b>c = ${c}</b>. Check: decrypting with d = ${d} (from p = ${p}, q = ${q}) gives ${c}<sup>${d}</sup> mod ${n} = ${L.rsaDecrypt(c, k.privateKey)}, the original message.`],
+        hint: "Multiply by m one step at a time and take the remainder mod n after each step, or use repeated squaring." };
+    }
+  };
+
+  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa };
   const kindList = Object.entries(KINDS).map(([id, k]) => ({ id, title: k.title, module: k.module }));
 
   const isKind = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);   // own properties only: "constructor" and "__proto__" are not problem kinds

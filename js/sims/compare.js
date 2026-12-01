@@ -1,4 +1,4 @@
-/* Side-by-side comparison of two algorithms on one workload: CPU schedulers (Module 6) and page-replacement policies (Module 14). */
+/* Side-by-side comparison of two algorithms on one workload: CPU schedulers (Module 7) and page-replacement policies (Module 15). */
 (function () {
   "use strict";
   const { h, panel, select, slider } = OSUI;

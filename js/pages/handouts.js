@@ -9,9 +9,9 @@
   const boxes = [];
   OSData.parts.forEach((part, i) => {
     const group = h("fieldset", { class: "exam-part" }, h("legend", { text: `Part ${i + 1}: ${part.title}` }));
-    part.modules.forEach((n) => {
-      const m = OSData.modules.find((x) => x.n === n);
-      const cb = h("input", { type: "checkbox", value: n, checked: true });
+    part.modules.forEach((id) => {
+      const m = OSData.moduleById(id);
+      const cb = h("input", { type: "checkbox", value: id, checked: true });
       boxes.push(cb);
       group.append(h("label", { class: "pick" }, cb, ` ${m.n}. ${m.title}`));
     });
@@ -19,7 +19,7 @@
   });
 
   const kind = () => form.elements.kind.value;
-  const chosen = () => boxes.filter((b) => b.checked).map((b) => +b.value);
+  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value);
   const ruledLine = (label) => h("p", { class: "fill" }, `${label} `, h("span", { class: "rule" }));
 
   function guide() {
@@ -43,7 +43,7 @@
       h("p", { class: "small", text: "Circle the letter of the best answer." })];
     let mod = null;
     list.forEach((x) => {
-      if (x.mod !== mod) { mod = x.mod; out.push(h("h3", { text: `Module ${x.mod}: ${x.title}` })); }
+      if (x.mod !== mod) { mod = x.mod; out.push(h("h3", { text: `Module ${x.n}: ${x.title}` })); }
       out.push(h("div", { class: "wq" }, h("p", { class: "stem" }, h("b", { text: `${x.number}. ` }), x.q),
         h("ol", { class: "letters", type: "A" }, x.choices.map((c) => h("li", { text: c.text })))));
     });
@@ -55,7 +55,7 @@
     const out = [h("h2", { text: "Answer key" }), h("p", { class: "small", text: "Numbers match the worksheet printed with the same module choice and the same number of questions per module." })];
     let mod = null;
     list.forEach((x) => {
-      if (x.mod !== mod) { mod = x.mod; out.push(h("h3", { text: `Module ${x.mod}: ${x.title}` })); }
+      if (x.mod !== mod) { mod = x.mod; out.push(h("h3", { text: `Module ${x.n}: ${x.title}` })); }
       out.push(h("p", { class: "ak" }, h("b", { text: `${x.number}. ${x.answer}. ` }), `${x.text} `, h("span", { class: "small", text: x.explain })));
     });
     return out;

@@ -26,8 +26,8 @@
   <p class="eyebrow">Hands-on with Docker · Lab 1</p>
   <h1>A tour of Linux distributions</h1>
   <p class="lead">Different “operating systems” in Docker differ in <b>user space</b>: their files, their package manager, their shell and, most importantly, their C library. Compare five of them, then see why a program built for one can fail on another.</p>
-  <div class="lab-meta"><span>About 40 minutes</span><span>Beginner</span><span>Related: <a href="../modules/18-os-landscape.html">Module 18 Beyond Windows, macOS &amp; Linux</a>, <a href="../modules/19-virtualization.html">Module 19 Virtualization &amp; Containers</a></span></div>
-  <p><b>Concept link:</b> <a href="../modules/18-os-landscape.html">Module 18</a> compares whole operating systems. This lab compares the <em>user-space</em> half of several Linux systems that all share one kernel (<a href="00-setup-and-big-idea.html">Lab 0</a>).</p>
+  <div class="lab-meta"><span>About 40 minutes</span><span>Beginner</span><span>Related: <a href="../modules/os-landscape.html">Module 19 Beyond Windows, macOS &amp; Linux</a>, <a href="../modules/virtualization.html">Module 20 Virtualization &amp; Containers</a></span></div>
+  <p><b>Concept link:</b> <a href="../modules/os-landscape.html">Module 19</a> compares whole operating systems. This lab compares the <em>user-space</em> half of several Linux systems that all share one kernel (<a href="00-setup-and-big-idea.html">Lab 0</a>).</p>
 
   <h2>What you will learn</h2>
   <ul>
@@ -110,7 +110,7 @@ tree v2.3.2 © 1996 - 2026 by Steve Baker, Thomas Moore, Francesc Rocher, Floria
     </li>
     <li>
       <h3>What is a C standard library? Build one program twice</h3>
-      <p>Almost every program calls a <b>C standard library</b> (“libc”): a collection of ready-made functions such as <code>printf</code> (print text) and <code>malloc</code> (get memory). Many of those functions make <a href="../modules/01-fundamentals.html#syscall">system calls</a> to the kernel for you. Debian, Ubuntu and Fedora use <b>glibc</b>. Alpine uses a smaller one called <b>musl</b>. They do the same job, but they are different programs.</p>
+      <p>Almost every program calls a <b>C standard library</b> (“libc”): a collection of ready-made functions such as <code>printf</code> (print text) and <code>malloc</code> (get memory). Many of those functions make <a href="../modules/fundamentals.html#syscall">system calls</a> to the kernel for you. Debian, Ubuntu and Fedora use <b>glibc</b>. Alpine uses a smaller one called <b>musl</b>. They do the same job, but they are different programs.</p>
       <p>Download these three files into your lab folder. <code>hello.c</code> is the program. Each Dockerfile is a short recipe that builds it: <code>FROM</code> picks the starting image, <code>RUN</code> runs a command while building (here, installing the C compiler <code>gcc</code> and compiling), <code>COPY</code> adds a file, and <code>CMD</code> is what the container runs when it starts.</p>
       <pre class="code" data-src="handson/assets/01-linux-distro-tour/hello.c"><code>/* A tiny C program. It asks the C library (libc) to print one line. */
 #include &lt;stdio.h&gt;
@@ -202,7 +202,7 @@ oslab-01-cross     8.32MB</code></pre>
   </ol>
 
   <div class="callout">
-    <p><b>What is an init system?</b> When a Linux computer boots, the kernel starts exactly one program, which starts everything else: the <em>init</em> system (for example systemd). A container usually skips all that and just runs the one program you ask for. A later lab in this guide (Lab 6) shows why that matters. See also <a href="../modules/04-boot.html">Module 4, the boot process</a>.</p>
+    <p><b>What is an init system?</b> When a Linux computer boots, the kernel starts exactly one program, which starts everything else: the <em>init</em> system (for example systemd). A container usually skips all that and just runs the one program you ask for. A later lab in this guide (Lab 6) shows why that matters. See also <a href="../modules/boot.html">Module 5, the boot process</a>.</p>
   </div>
 
   <h2>Try it yourself</h2>

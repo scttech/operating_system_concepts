@@ -7,7 +7,10 @@
 
   try {
     const text = localStorage.getItem(KEY);
-    if (text) { const r = L.parseProgress(text); if (r.ok) state = r.progress; }
+    if (text) {
+      const r = L.parseProgress(text);
+      if (r.ok) { state = r.progress; if (JSON.parse(text).v !== state.v) localStorage.setItem(KEY, L.serializeProgress(state)); }   // an older format is converted once and saved in the new one
+    }
   } catch (e) { stored = false; }
 
   function save() {
@@ -22,7 +25,7 @@
   window.OSProgress = {
     get stored() { return stored; },
     get state() { return state; },
-    visit(n) { try { L.markVisited(state, n, today()); save(); } catch (e) { /* ignore a bad module number */ } },
+    visit(id) { try { L.markVisited(state, id, today()); save(); } catch (e) { /* ignore a bad module id */ } },
     answer(mod, questionText, correct) { try { L.recordAnswer(state, mod, L.questionId(questionText), !!correct); save(); } catch (e) { /* ignore */ } },
     card(term, knew) { try { L.gradeCard(state, term, !!knew); save(); } catch (e) { /* ignore */ } },
     exam(e) { try { L.recordExam(state, Object.assign({ date: today() }, e)); save(); } catch (err) { /* ignore */ } },
@@ -33,6 +36,6 @@
     clear() { state = L.newProgress(); try { localStorage.removeItem(KEY); stored = true; } catch (e) { stored = false; } }
   };
 
-  const mod = document.body && document.body.dataset.module ? +document.body.dataset.module : 0;
+  const mod = document.body && document.body.dataset.module ? document.body.dataset.module : "";
   if (mod) window.OSProgress.visit(mod);
 })();

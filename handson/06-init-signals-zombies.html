@@ -26,8 +26,8 @@
   <p class="eyebrow">Hands-on with Docker · Lab 6</p>
   <h1>Init, signals and zombies</h1>
   <p class="lead">The first process in a container has a job most programs never expect: it must handle signals the way init does, and it must collect the exit status of orphaned processes. Break both rules on purpose, then fix them.</p>
-  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/05-processes.html">Module 5 Processes</a>, <a href="../modules/04-boot.html">Module 4 Boot Process</a>, <a href="../modules/12-ipc.html">Module 12 Inter-Process Communication</a></span></div>
-  <p><b>Concept link:</b> <a href="../modules/05-processes.html">Module 5</a> covers process creation, termination and zombies, and <a href="../modules/04-boot.html">Module 4</a> shows where init comes from at boot. <a href="02-processes-and-namespaces.html">Lab 2</a> explained why PID 1 is special.</p>
+  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/processes.html">Module 6 Processes</a>, <a href="../modules/boot.html">Module 5 Boot Process</a>, <a href="../modules/ipc.html">Module 13 Inter-Process Communication</a></span></div>
+  <p><b>Concept link:</b> <a href="../modules/processes.html">Module 6</a> covers process creation, termination and zombies, and <a href="../modules/boot.html">Module 5</a> shows where init comes from at boot. <a href="02-processes-and-namespaces.html">Lab 2</a> explained why PID 1 is special.</p>
 
   <h2>What you will learn</h2>
   <ul>
@@ -173,7 +173,7 @@ docker exec oslab-06-reaped sh -c 'grep -H -e Name -e State /proc/[0-9]*/status'
     </li>
     <li>
       <h3>What init systems do, and how they differ</h3>
-      <p>On a full computer, PID 1 is a full <b>init system</b> (<a href="../modules/04-boot.html">Module 4</a>). Check what PID 1 is in a plain container and with <code>--init</code>. <code>/proc/1/comm</code> holds the name of PID 1's program:</p>
+      <p>On a full computer, PID 1 is a full <b>init system</b> (<a href="../modules/boot.html">Module 5</a>). Check what PID 1 is in a plain container and with <code>--init</code>. <code>/proc/1/comm</code> holds the name of PID 1's program:</p>
       <pre data-lang="bash" class="cmd" data-id="06-pid1" data-expect="cat[\s\S]*docker-init"><code>docker run --rm --label oslab=true alpine:3.22 cat /proc/1/comm
 docker run --rm --init --label oslab=true alpine:3.22 cat /proc/1/comm</code></pre>
       <p class="small"><b>Example output</b>:</p>

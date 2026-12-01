@@ -17,7 +17,7 @@
     show();
   }
   function show() {
-    const s = current, m = OSData.modules.find((x) => x.n === s.mod);
+    const s = current, m = OSData.moduleById(s.mod);
     shuffleOrder = OSQuiz.shuffled(s.options.map((_, i) => i));
     const explain = h("div", { class: "explain", hidden: true, role: "status" });
     const buttons = shuffleOrder.map((i) => h("button", { type: "button", class: "choice", "data-i": i, text: s.options[i], onclick: () => answer(i) }));
@@ -32,7 +32,7 @@
     }
     const reveal = h("button", { type: "button", class: "btn secondary", text: "Just show the answer", onclick: () => { answer(null); reveal.hidden = true; } });
     host.replaceChildren(h("div", { class: "q" },
-      h("p", {}, h("span", { class: "tag", text: s.topic }), " ", h("span", { class: "small", text: `Module ${s.mod}` })),
+      h("p", {}, h("span", { class: "tag", text: s.topic }), " ", h("span", { class: "small", text: `Module ${m.n}` })),
       h("p", { class: "stem", text: s.situation }), h("p", { class: "stem" }, h("b", { text: s.question })),
       h("ul", {}, buttons.map((b) => h("li", {}, b))), reveal, explain));
   }
