@@ -119,6 +119,8 @@ region.close()</code></pre>
     </tbody>
   </table>
   <p>Evicting a page that has been <b>changed</b> costs twice: it must be written to disk before its frame can be reused. The <b>enhanced second-chance</b> algorithm uses that. Each page falls into one of four classes by (reference bit, dirty bit), and the clock evicts from the best class it can find: <b>(0, 0)</b> not used recently and clean, the best victim; <b>(0, 1)</b> not used recently but must be written first; <b>(1, 0)</b> used recently, probably needed again; <b>(1, 1)</b> used recently and dirty, the worst choice. It may sweep the clock up to four times to find the lowest class present. Counting algorithms (LFU and MFU) are in the simulator too, so you can see why they are rarely used: a count says how often a page was used, not whether it is still needed.</p>
+  <div data-sim="enhclock"></div>
+  <div class="callout"><p><b>Try it:</b> with the example string and 3 frames, compare the two algorithms: enhanced second chance makes the same number of faults here but fewer disk writes, because it evicts clean pages first. Make every reference a write (add w everywhere): now there are no clean pages to prefer, and both algorithms behave alike.</p></div>
   <div data-sim="pagerepl"></div>
   <div class="callout"><p><b>Experiments:</b> (1) Use the <em>Belady</em> preset with FIFO and watch the faults-vs-frames chart rise from 3 to 4 frames. (2) Switch to LRU and OPT: they never get worse with more frames. (3) Use the <em>Sequential scan</em> preset with LRU and 4 frames. Why does LRU do terribly on a loop slightly larger than memory?</p></div>
 

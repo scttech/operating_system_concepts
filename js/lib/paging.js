@@ -71,5 +71,61 @@
   /** Effective access time in ns. p = page-fault probability. */
   function effectiveAccessTime(memNs, faultNs, p) { return (1 - p) * memNs + p * faultNs; }
 
-  return { pageAlgos: ALGOS, replacePages, faultsByFrames, effectiveAccessTime };
+  /** Read a reference string with writes marked: "1 2w 3 1w" -> [{ page, write }]. A "w" (or "W") after a page number means a write. */
+  function parseRW(text) {
+    const out = [];
+    for (const tok of String(text).split(/[\s,]+/).filter(Boolean)) {
+      const m = /^(\d{1,3})([wWrR]?)$/.exec(tok);
+      if (!m) throw new Error(`“${tok}” is not a page number, optionally followed by w for a write`);
+      out.push({ page: +m[1], write: /w/i.test(m[2]) });
+    }
+    return out;
+  }
+
+  /**
+   * The clock algorithm with reference (R) and modify (M) bits. refs: [{ page, write }].
+   *   algo "CLOCK"   : evict the first page with R = 0, clearing R bits as the hand passes (it ignores M).
+   *   algo "ENHANCED": evict from the lowest class present: (0,0), then (0,1), then (1,0), then (1,1). The hand first sweeps for (0,0)
+   *                    without changing anything; if none, it sweeps for (0,1) clearing each R it passes; and repeats until it finds one.
+   * A victim with M = 1 must be written to disk first. Returns { faults, writes, steps: [{ ref, write, fault, frames: [{ page, r, m }], hand,
+   * evicted, evictedClass, writeBack }] } where hand is where the hand stops after the step.
+   */
+  function clockRW(refs, nFrames, algo) {
+    if (algo !== "CLOCK" && algo !== "ENHANCED") throw new Error("algo must be CLOCK or ENHANCED");
+    if (!Number.isInteger(nFrames) || nFrames < 1) throw new Error("at least one frame");
+    const fr = Array.from({ length: nFrames }, () => ({ page: null, r: 0, m: 0 }));
+    let hand = 0, faults = 0, writes = 0;
+    const steps = refs.map(({ page, write }) => {
+      let slot = fr.findIndex((f) => f.page === page), fault = false, evicted = null, evictedClass = null, writeBack = false;
+      if (slot >= 0) { fr[slot].r = 1; if (write) fr[slot].m = 1; }
+      else {
+        fault = true; faults++;
+        slot = fr.findIndex((f) => f.page === null);
+        if (slot < 0) {
+          if (algo === "CLOCK") {
+            while (fr[hand].r) { fr[hand].r = 0; hand = (hand + 1) % nFrames; }
+            slot = hand;
+          } else slot = enhancedVictim(fr, hand);
+        }
+        if (fr[slot].page !== null) {
+          evicted = fr[slot].page; evictedClass = `(${fr[slot].r}, ${fr[slot].m})`;
+          if (fr[slot].m) { writeBack = true; writes++; }
+        }
+        fr[slot] = { page, r: 1, m: write ? 1 : 0 };
+        hand = (slot + 1) % nFrames;
+      }
+      return { ref: page, write, fault, frames: fr.map((f) => Object.assign({}, f)), hand, evicted, evictedClass, writeBack };
+    });
+    return { faults, writes, steps };
+  }
+  /** The enhanced second-chance victim: sweep for (0,0) without changes; else sweep for (0,1) clearing R bits; repeat. Mutates R bits. */
+  function enhancedVictim(fr, hand) {
+    const n = fr.length;
+    for (;;) {
+      for (let k = 0; k < n; k++) { const i = (hand + k) % n; if (!fr[i].r && !fr[i].m) return i; }
+      for (let k = 0; k < n; k++) { const i = (hand + k) % n; if (!fr[i].r && fr[i].m) return i; fr[i].r = 0; }
+    }
+  }
+
+  return { pageAlgos: ALGOS, replacePages, faultsByFrames, effectiveAccessTime, parseRW, clockRW };
 });

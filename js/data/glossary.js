@@ -243,5 +243,7 @@ window.OSData.glossary = [
   ["Cloud computing","Fundamentals","Computing rented over the internet, built on virtualization: infrastructure (IaaS), platforms (PaaS) or finished software (SaaS)."],
   ["Copyleft","Fundamentals","A licence condition, as in the GNU GPL, that lets anyone change and share software but requires changed versions they distribute to keep the same freedoms."],
   ["Core dump","Fundamentals","A copy of a crashed program's memory saved to a file, so a debugger can examine its state after the fact."],
-  ["eBPF","Fundamentals","A Linux facility that lets small, verified programs run at chosen points inside the kernel to trace, count or filter events safely on a live system."]
+  ["eBPF","Fundamentals","A Linux facility that lets small, verified programs run at chosen points inside the kernel to trace, count or filter events safely on a live system."],
+  ["Diffie–Hellman key exchange","Security","A way for two parties to agree on a shared secret over an open network: each sends g raised to its own secret, modulo p, and each combines what it receives with its own secret to reach the same value."],
+  ["Forward secrecy","Security","The property that stealing a server's long-term private key later does not reveal recorded past sessions, because each session used fresh keys that were then thrown away."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

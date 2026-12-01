@@ -153,4 +153,34 @@
       OSUI.shareControls(p, "eat", { mem: { ctl: mSl }, fault: { ctl: fSl }, rate: { ctl: pSl } }, draw);
     }
   });
+  // ---------- enhanced second chance: reference and modify bits ----------
+  OSUI.register("enhclock", (el) => {
+    const p = panel(el, "Second chance with a modify bit",
+      "Here each reference is a read or a write: <code>3w</code> means page 3 is written. A page that was written (<b>M = 1</b>) must be copied to disk before its frame can be reused, so evicting it costs an extra disk write. Compare plain Clock, which looks only at the reference bit <b>R</b>, with enhanced second chance, which prefers pages that are clean.");
+    let text = "1w 2 3w 4 1 2 5 1w 2 3 4 5 2w 6 3 1", frames = 3, algo = "ENHANCED";
+    const input = h("input", { type: "text", value: text, size: 40, "aria-label": "References (w marks a write)", oninput: () => { text = input.value; draw(); } });
+    const fSl = slider({ label: "Number of frames", min: 2, max: 6, value: frames, onInput: (v) => { frames = v; draw(); } });
+    const aSel = select({ label: "Replacement rule", options: [{ value: "ENHANCED", label: "Enhanced second chance (R and M)" }, { value: "CLOCK", label: "Plain Clock (R only)" }], value: algo, onChange: (v) => { algo = v; draw(); } });
+    p.controls.append(h("label", {}, h("span", { text: "References (w = write)" }), input), fSl.el, aSel.el);
+    const grid = h("div", { class: "table-scroll" }), stats = h("div", { "aria-live": "polite" });
+    p.body.append(grid, stats);
+    function draw() {
+      let refs;
+      try { refs = L.parseRW(text); } catch (e) { grid.replaceChildren(h("p", { class: "status-bad", text: e.message })); stats.replaceChildren(); return; }
+      if (!refs.length) { grid.replaceChildren(); stats.replaceChildren(); return; }
+      const r = L.clockRW(refs, frames, algo), other = L.clockRW(refs, frames, algo === "ENHANCED" ? "CLOCK" : "ENHANCED");
+      grid.replaceChildren(h("table", { class: "compact clock-grid" },
+        h("thead", {}, h("tr", {}, h("th", { text: "Reference" }), r.steps.map((s) => h("th", { class: s.fault ? "status-bad" : "", text: `${s.ref}${s.write ? "w" : ""}` })))),
+        h("tbody", {}, Array.from({ length: frames }, (_, j) => h("tr", {}, h("th", { scope: "row", text: `frame ${j}` }),
+          r.steps.map((s) => { const f = s.frames[j]; return h("td", { class: s.fault && s.frames[j].page === s.ref && s.fault ? "loaded" : "", title: f.page === null ? "empty" : `page ${f.page}: R = ${f.r}, M = ${f.m}` },
+            f.page === null ? "" : [h("b", { text: String(f.page) }), h("span", { class: "small", text: ` ${f.r}${f.m}` })]); }))),
+          h("tr", {}, h("th", { scope: "row", text: "evicted" }), r.steps.map((s) => h("td", { class: s.writeBack ? "status-bad small" : "small", text: s.evicted === null ? "" : `${s.evicted}${s.writeBack ? " (write)" : ""}` }))))));
+      const name = { ENHANCED: "Enhanced second chance", CLOCK: "Plain Clock" };
+      stats.replaceChildren(h("p", { class: "small", text: "Each cell shows the page and its R and M bits after the reference (for example 3 01: page 3, not referenced recently, modified). Red columns are page faults." }),
+        h("table", { class: "compact" }, h("thead", {}, h("tr", {}, ["Algorithm", "Page faults (disk reads)", "Dirty pages evicted (disk writes)", "Disk operations"].map((t) => h("th", { text: t })))),
+          h("tbody", {}, [r, other].map((x, i) => h("tr", {}, h("td", { text: name[i === 0 ? algo : algo === "ENHANCED" ? "CLOCK" : "ENHANCED"] }), h("td", { text: String(x.faults) }), h("td", { text: String(x.writes) }), h("td", {}, h("b", { text: String(x.faults + x.writes) })))))),
+        h("p", { class: "small", text: "Enhanced second chance tries (R, M) = (0, 0) first, then (0, 1), clearing R bits as it passes, so it avoids writes when it can. It can cost an extra fault now and then, which is why real systems also write dirty pages back in the background, before they are needed." }));
+    }
+    draw();
+  });
 })();

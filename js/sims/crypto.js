@@ -136,4 +136,27 @@
     }
     draw();
   });
+  // ---------- the TLS handshake, step by step ----------
+  OSUI.register("tls", (el) => {
+    const p = panel(el, "A TLS handshake, step by step",
+      "A browser connects to <b>shop.example</b>. Follow each message, with real (if tiny) numbers: a Diffie–Hellman key exchange in which both sides compute the same secret without sending it, a certificate check, and a signature over the handshake. Then let an attacker interfere.");
+    let exchange = "dhe", attack = "none", shown = 1;
+    const exSel = select({ label: "Key exchange", options: [{ value: "dhe", label: "Fresh key shares each time (Diffie–Hellman, as in TLS 1.3)" }, { value: "rsa", label: "Secret sent under the server's RSA key (old TLS 1.2 option)" }], value: exchange,
+      onChange: (v) => { exchange = v; if (exchange === "rsa" && attack === "swapshare") { attack = "none"; atSel.set("none"); } fillAttacks(); shown = 1; draw(); } });
+    const atSel = select({ label: "Attacker", options: Object.entries(L.TLS_ATTACKS).map(([value, label]) => ({ value, label })), value: attack, onChange: (v) => { attack = v; shown = 1; draw(); } });
+    function fillAttacks() { [...atSel.el.querySelectorAll("option")].forEach((o) => { o.disabled = exchange === "rsa" && o.value === "swapshare"; }); }
+    const next = button("Next step", () => { shown++; draw(); }), all = button("Show all", () => { shown = 99; draw(); }, true);
+    p.controls.append(exSel.el, atSel.el, next, all);
+    const list = h("ol", { class: "tls-steps", "aria-live": "polite" }), verdict = h("p", { style: "font-weight:700" });
+    p.body.append(list, verdict);
+    function draw() {
+      const r = L.tlsHandshake(exchange, attack), k = Math.min(shown, r.steps.length);
+      next.disabled = k >= r.steps.length;
+      list.replaceChildren(...r.steps.slice(0, k).map((s) => h("li", { class: s.ok ? "" : "status-bad" },
+        h("span", { class: "tag", text: s.from === s.to ? s.from : `${s.from} → ${s.to}` }), " ", h("b", { text: s.label }), h("div", { class: "small", text: s.detail }))));
+      verdict.className = k < r.steps.length ? "" : r.outcome === "secure" ? "status-ok" : "status-bad";
+      verdict.textContent = k < r.steps.length ? `Step ${k} of ${r.steps.length}.` : r.summary;
+    }
+    fillAttacks(); draw();
+  });
 })();

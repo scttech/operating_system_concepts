@@ -171,5 +171,77 @@
       : { state: "closed", rule: d.rule, why: "Allowed through, but nothing is listening, so the kernel replied with a reset." };
   }
 
-  return { modPow, egcd, gcd, modInverse, isPrime, defaultExponent, rsaKeys, rsaEncrypt, rsaDecrypt, toyDigest, rsaSign, rsaVerify, factorTrial, checkChain, PROTOCOLS, firewallDecide, scanPort };
+  // ---------- a TLS handshake, with numbers small enough to follow ----------
+  const TLS_ATTACKS = {
+    none: "Nobody interferes",
+    fakecert: "A machine in the middle presents its own certificate",
+    swapshare: "A machine in the middle passes on the real certificate but swaps in its own key share",
+    theft: "An eavesdropper records everything, and steals the server's private key a year later"
+  };
+  /**
+   * One handshake between a browser and shop.example. exchange: "dhe" (a fresh Diffie-Hellman key share for every connection, as TLS 1.3
+   * always does) or "rsa" (the browser encrypts a secret to the server's long-term RSA key, an older TLS 1.2 option). attack: a TLS_ATTACKS key.
+   * Returns { steps: [{ from, to, label, detail, ok }], outcome: "secure" | "aborted" | "exposed", clientSecret, serverSecret, summary }.
+   * Numbers: Diffie-Hellman in the group p = 2087, g = 5; the server's RSA key uses p = 61, q = 53.
+   */
+  function tlsHandshake(exchange, attack) {
+    if (exchange !== "dhe" && exchange !== "rsa") throw new Error("exchange must be dhe or rsa");
+    if (!TLS_ATTACKS[attack]) throw new Error("unknown attack");
+    if (exchange === "rsa" && attack === "swapshare") throw new Error("RSA key exchange sends no key share to swap");
+    const P = 2087, G = 5, a = 615, b = 1092, m = 1497;   // the client's and server's secret exponents, and the attacker's
+    const server = rsaKeys(61, 53, 17), steps = [];
+    const step = (from, to, label, detail, ok) => { steps.push({ from, to, label, detail, ok: ok !== false }); };
+    const mitm = attack === "fakecert" || attack === "swapshare";
+    const leg = (who) => (mitm ? (who === "client" ? ["Client", "Attacker"] : ["Attacker", "Server"]) : ["Client", "Server"]);
+    const A = modPow(G, a, P), B = modPow(G, b, P), M = modPow(G, m, P);
+    step(...leg("client"), "ClientHello", exchange === "dhe" ? `A random number, the ciphers it supports, and its key share g^a mod p = ${G}^${a} mod ${P} = ${A}. The exponent a = ${a} never leaves the browser.` : "A random number and the ciphers it supports, including the old RSA key exchange.");
+    if (mitm) step("Attacker", "Server", "ClientHello (relayed)", attack === "swapshare" && exchange === "dhe" ? `The attacker replaces the browser's key share with its own, g^m = ${M}.` : "The attacker passes the greeting on to the real server.");
+    const certLine = "The certificate chain for shop.example, up to a root the browser trusts.";
+    if (attack === "fakecert") {
+      step("Attacker", "Client", "ServerHello + Certificate", `The attacker answers in the server's place, with${exchange === "dhe" ? ` its own key share g^m = ${M} and` : ""} a certificate for shop.example that it signed itself.`);
+      const chk = checkChain([{ subject: "shop.example", names: ["shop.example"], issuer: "shop.example", signedBy: "shop.example", notBefore: 0, notAfter: 9999 }], { host: "shop.example", today: 400, trusted: ["Trusted Root CA"] });
+      step("Client", "Client", "Check the certificate", chk.steps[chk.steps.length - 1].text + " The browser stops the handshake and shows a warning.", false);
+      return { steps, outcome: "aborted", clientSecret: null, serverSecret: null, summary: "Stopped: the attacker cannot get a trusted authority to vouch for a key it controls under the name shop.example." };
+    }
+    let clientSecret, serverSecret;
+    if (exchange === "dhe") {
+      const sharesSeen = attack === "swapshare" ? M : A;
+      serverSecret = modPow(sharesSeen, b, P);
+      const transcript = `hello|${sharesSeen}|${B}`, sig = rsaSign(transcript, server.privateKey);
+      step("Server", mitm ? "Attacker" : "Client", "ServerHello + Certificate + CertificateVerify",
+        `Its key share g^b mod p = ${G}^${b} mod ${P} = ${B}, ${certLine.toLowerCase()} And a signature, made with the server's private key, over everything said so far (including the key shares): ${sig}.`);
+      if (attack === "swapshare") {
+        step("Attacker", "Client", "Server's reply (relayed)", "The attacker must pass on the real certificate and signature: it cannot sign anything with the server's key.");
+        const v = rsaVerify(`hello|${A}|${B}`, sig, server.publicKey);
+        step("Client", "Client", "Check the signature", `The browser checks the signature against what it sent itself (its own share ${A}, not the attacker's ${M}): signature^e mod n = ${v.recovered}, but the digest of its transcript is ${v.digest}. They differ, so someone changed the messages. The handshake is aborted.`, false);
+        return { steps, outcome: "aborted", clientSecret: null, serverSecret, summary: "Stopped: the signature covers the key shares, so swapping one is detected. Without that signature the attacker could have sat in the middle of an encrypted connection." };
+      }
+      const v = rsaVerify(transcript, sig, server.publicKey);
+      step("Client", "Client", "Check certificate and signature", `The chain leads to a trusted root and names shop.example; the signature checks out (${v.recovered} = ${v.digest}), so the server really holds the private key in the certificate.`);
+      clientSecret = modPow(B, a, P);
+      step("Client", "Server", "Compute the shared secret", `Browser: B^a mod p = ${B}^${a} mod ${P} = ${clientSecret}. Server: A^b mod p = ${A}^${b} mod ${P} = ${serverSecret}. The same number, although it never crossed the network.`, clientSecret === serverSecret);
+    } else {
+      const pre = 1234 % server.n;
+      const sent = rsaEncrypt(pre, server.publicKey);
+      step("Server", "Client", "ServerHello + Certificate", certLine);
+      step("Client", "Client", "Check the certificate", "The chain leads to a trusted root and names shop.example.");
+      step("Client", "Server", "ClientKeyExchange", `The browser picks a secret, ${pre}, and encrypts it with the server's public key: ${pre}^${server.e} mod ${server.n} = ${sent}.`);
+      serverSecret = rsaDecrypt(sent, server.privateKey); clientSecret = pre;
+      step("Server", "Server", "Decrypt the secret", `The server decrypts it with its private key: ${sent}^${server.d} mod ${server.n} = ${serverSecret}.`, serverSecret === clientSecret);
+    }
+    const key = toyDigest(`key|${clientSecret}`, 65536);
+    step("Client", "Server", "Finished, both ways", `Both derive the same session keys from the secret (here ${key}) and exchange a MAC over the whole handshake to confirm nothing was altered.`);
+    step("Client", "Server", "Application data", "Requests and pages now travel encrypted with a fast symmetric cipher (AES) under the session keys.");
+    if (attack === "theft") {
+      if (exchange === "dhe") {
+        step("Eavesdropper", "Eavesdropper", "A year later: steal the server's private key", `The recording holds only g^a = ${A} and g^b = ${B}. The secret exponents were thrown away when the connection ended, and the private key was only ever used to sign. The old traffic stays secret.`);
+        return { steps, outcome: "secure", clientSecret, serverSecret, summary: "Forward secrecy: a fresh key share per connection means stealing the long-term key later does not unlock recorded traffic." };
+      }
+      step("Eavesdropper", "Eavesdropper", "A year later: steal the server's private key", `The recording holds the encrypted secret. With the stolen private key: decrypt it, recompute the session keys and read every recorded connection.`, false);
+      return { steps, outcome: "exposed", clientSecret, serverSecret, summary: "No forward secrecy: one stolen key exposes every conversation ever recorded. This is why TLS 1.3 removed RSA key exchange." };
+    }
+    return { steps, outcome: "secure", clientSecret, serverSecret, summary: "A secure connection: the server proved who it is, and only the two ends know the session keys." };
+  }
+
+  return { modPow, egcd, gcd, modInverse, isPrime, defaultExponent, rsaKeys, rsaEncrypt, rsaDecrypt, toyDigest, rsaSign, rsaVerify, factorTrial, checkChain, PROTOCOLS, firewallDecide, scanPort, TLS_ATTACKS, tlsHandshake };
 });
