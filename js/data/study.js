@@ -168,12 +168,15 @@ window.OSData = window.OSData || {};
         "Break the time to read a disk block into seek, rotation and transfer, and compute each.",
         "Simulate FCFS, SSTF, SCAN, C-SCAN and LOOK disk scheduling and total the head movement.",
         "Say why disk scheduling matters far less for flash storage.",
-        "Describe programmed I/O, interrupts and DMA, and when each is used."
+        "Describe programmed I/O, interrupts and DMA, and when each is used.",
+        "Compare blocking, non-blocking and asynchronous I/O, and predict when each finishes and how much CPU it wastes.",
+        "Trace one read() from the system call through the page cache, driver, device and interrupt back to the program, and explain what buffering, caching and spooling each do."
       ],
       takeaways: [
         "Seek time dominates a spinning disk, so scheduling reduces head movement.",
         "SSTF can starve distant requests; SCAN-style algorithms bound the wait.",
-        "DMA lets a device move data without the CPU copying it, and an interrupt says when it is finished."
+        "DMA lets a device move data without the CPU copying it, and an interrupt says when it is finished.",
+        "The kernel hides devices behind a few kinds of interface, and its caching, buffering and asynchronous I/O exist to keep the CPU busy while slow devices work."
       ],
       reading: [OSTEP("file-devices", "I/O Devices"), OSTEP("file-disks", "Hard Disk Drives"), OSTEP("file-raid", "Redundant Arrays of Inexpensive Disks (RAIDs)"), OSTEP("file-ssd", "Flash-based SSDs")]
     },

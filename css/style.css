@@ -159,6 +159,13 @@ svg .gridline { stroke: var(--grid); }
 .metrics { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: .5rem 0; }
 .metric b { font-size: 1.25rem; display: block; }
 .metric span { color: var(--muted); font-size: .8rem; }
+/* life of an I/O request: one colour per layer */
+.io-steps li { margin: .35rem 0; }
+.io-steps .tag { margin: 0; font-weight: 600; min-width: 4.5rem; text-align: center; }
+.tag.io-process { background: var(--c1); color: var(--on-c1); border-color: var(--c1); }
+.tag.io-kernel { background: var(--c4); color: var(--on-c4); border-color: var(--c4); }
+.tag.io-driver { background: var(--c2); color: var(--on-c2); border-color: var(--c2); }
+.tag.io-device { background: var(--c3); color: var(--on-c3); border-color: var(--c3); }
 /* buddy allocator: one row of blocks, widths to scale */
 .buddy-bar { display: flex; gap: 2px; margin: .5rem 0; min-height: 3.2rem; }
 .buddy-block { position: relative; min-width: 0; border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: .75rem; overflow: hidden; }

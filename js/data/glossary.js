@@ -216,5 +216,10 @@ window.OSData.glossary = [
   ["Lock-key mechanism","Security","Storing the access matrix as locks on objects and keys held by domains: access is allowed when one of the domain's keys fits the object's lock."],
   ["Revocation","Security","Taking back access rights already granted: immediately or later, from some holders or all, and for some rights or all of them."],
   ["Role-based access control (RBAC)","Security","Granting permissions to roles and roles to people, so rights follow a person's job and can be checked and changed role by role."],
-  ["Protection ring","Security","A hardware privilege level. Inner rings (such as x86 ring 0) may do everything outer rings may and more, and outer code enters them only through defined gates."]
+  ["Protection ring","Security","A hardware privilege level. Inner rings (such as x86 ring 0) may do everything outer rings may and more, and outer code enters them only through defined gates."],
+  ["Block device","I/O","A device read and written in fixed-size blocks at any position, such as a disk; file systems are built on block devices."],
+  ["Character device","I/O","A device read and written as a stream of bytes in order, with no positions, such as a keyboard, a serial port or a terminal."],
+  ["Non-blocking I/O","I/O","I/O calls that return at once with whatever is available, possibly nothing (EAGAIN on Unix), instead of putting the process to sleep."],
+  ["Double buffering","I/O","Using two buffers so that a device fills one while the program empties the other, letting the two work at the same time."],
+  ["Spooling","I/O","Queueing output for a device that serves one job at a time, such as a printer, by writing each job to disk and feeding them to the device in turn."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

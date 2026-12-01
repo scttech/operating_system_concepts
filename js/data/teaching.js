@@ -105,10 +105,11 @@ window.OSData.teaching = {
     misconceptions: [
       ["Disk scheduling matters equally for every storage device.", "It matters for spinning disks where seek time dominates. On SSDs there is no head to move, so other costs matter."],
       ["SSTF is the best algorithm because it minimizes each seek.", "It can starve requests far from the head. SCAN-style algorithms bound the wait."],
-      ["The OS reads exactly the bytes the program asks for.", "Disks work in blocks and sectors; the OS reads whole blocks and caches them."]
+      ["The OS reads exactly the bytes the program asks for.", "Disks work in blocks and sectors; the OS reads whole blocks and caches them."],
+      ["Non-blocking and asynchronous I/O are the same thing.", "A non-blocking call returns at once and the program must ask again (or wait with select); an asynchronous call starts a transfer and the kernel reports when the whole transfer is done."]
     ],
     demos: [{ title: "Same queue, five algorithms", steps: ["Enter a request queue with a far-away request near the end.", "Run FCFS, SSTF, SCAN and C-SCAN and compare total head movement.", "Ask which algorithm would starve that far request under constant new arrivals."], to: { id: "disk-scheduling-algorithms" } }],
-    listen: ["SSTF under heavy load, because requests far from the head can wait indefinitely.", "Fairness and batching still matter for SSDs, but seek optimization does not. Look for 'no moving head'.", "Seek, rotational latency and transfer. The OS can influence seek by ordering requests."]
+    listen: ["SSTF under heavy load, because requests far from the head can wait indefinitely.", "Fairness and batching still matter for SSDs, but seek optimization does not. Look for 'no moving head'.", "Seek, rotational latency and transfer. The OS can influence seek by ordering requests.", "Threads per connection are simple but cost memory and switches; epoll lets a few threads serve many idle connections; asynchronous I/O overlaps the most but is the hardest to program."]
   },
   "file-systems": {
     misconceptions: [

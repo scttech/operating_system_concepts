@@ -60,7 +60,8 @@ window.OSData.prompts = {
   "disk-io": [
     { k: "try", text: "Make a request queue with requests on both ends of the disk and compare FCFS, SSTF and SCAN. Which one would you not want to use under heavy load, and why?", to: { id: "disk-scheduling-algorithms" }, label: "Disk-scheduling simulator" },
     { k: "discuss", text: "Disk-scheduling algorithms were designed for spinning disks. Which of their ideas still matter for an SSD, and which no longer do?" },
-    { k: "write", text: "Where does the time go when a hard disk reads a small block? Rank the parts and say which one the OS can influence.", to: { id: "how-a-hard-disk-spends-its-time" }, label: "How a disk spends its time" }
+    { k: "write", text: "Where does the time go when a hard disk reads a small block? Rank the parts and say which one the OS can influence.", to: { id: "how-a-hard-disk-spends-its-time" }, label: "How a disk spends its time" },
+    { k: "discuss", text: "A web server must handle ten thousand connections that are mostly idle. Would you use one blocking thread per connection, non-blocking sockets with epoll, or asynchronous I/O? What does each cost?", to: { id: "io-modes" }, label: "Blocking, non-blocking and asynchronous I/O" }
   ],
   "file-systems": [
     { k: "try", text: "Use the inode simulator to find the largest file for 4 KB blocks and 4-byte pointers. Change one parameter and predict the new maximum before checking.", to: { id: "inodes" }, label: "Inode simulator" },

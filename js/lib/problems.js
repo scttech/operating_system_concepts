@@ -9,7 +9,7 @@
  */
 (function (root, factory) {
   const deps = typeof module === "object" && module.exports
-    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem", "schedeval"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
+    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem", "schedeval", "iosys"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
     : root.OSLib;
   const api = factory(deps);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -455,7 +455,26 @@
     }
   };
 
-  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames, burst, little };
+  // ---------- 16. Buffering ----------
+  const buffering = {
+    title: "Buffering", module: "disk-io",
+    random(rng, level) {
+      return { n: rint(rng, 3, level === 1 ? 6 : 12), fill: rint(rng, 2, 9), use: rint(rng, 2, 9), buffers: level === 1 ? 1 : pick(rng, [1, 2]) };
+    },
+    build({ n, fill, use, buffers }) {
+      const total = L.bufferPipeline(n, fill, use, buffers).total, slow = Math.max(fill, use);
+      const steps = buffers === 1
+        ? ["With a single buffer the device cannot refill it until the program has emptied it, so every block takes fill + use one after the other.", `Total = ${n} × (${fill} + ${use}) = <b>${total} ms</b>.`]
+        : ["With two buffers the device fills one while the program empties the other, so after the first fill the slower side sets the pace.",
+          `Total = first fill + (blocks − 1) × slower step + last use = ${fill} + ${n - 1} × ${slow} + ${use} = <b>${total} ms</b>.`,
+          `Single buffering would take ${n * (fill + use)} ms.`];
+      return { title: buffers === 1 ? "Single buffering" : "Double buffering", answerType: "number", answer: total, answerText: String(total), tolerance: 0, unit: "ms",
+        prompt: `<p>A device fills a buffer with one block in <b>${fill} ms</b>, and a program then empties it in <b>${use} ms</b>. With <b>${buffers === 1 ? "one buffer" : "two buffers"}</b>, how long does it take to move <b>${n} blocks</b> from the device through the program?</p>`,
+        steps, hint: buffers === 1 ? "Nothing overlaps: add the two times for each block." : "Only the first fill and the last use stick out; in between, the slower of the two steps repeats." };
+    }
+  };
+
+  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames, burst, little, buffering };
   const kindList = Object.entries(KINDS).map(([id, k]) => ({ id, title: k.title, module: k.module }));
 
   const isKind = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);   // own properties only: "constructor" and "__proto__" are not problem kinds

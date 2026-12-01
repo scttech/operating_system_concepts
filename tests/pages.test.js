@@ -953,7 +953,7 @@
       assert.equal(host.querySelector(".prompt").innerHTML, expected.prompt, "same prompt as the library");
       assert.ok(host.textContent.includes("scheduling:123:2"), "problem code shown");
       assert.equal(doc.getElementById("topic").value, "scheduling"); assert.equal(doc.getElementById("level").value, "2");
-      assert.equal(doc.getElementById("topic").options.length, 16, "any topic + 15 kinds");
+      assert.equal(doc.getElementById("topic").options.length, 17, "any topic + 16 kinds");
       assert.ok(host.querySelector('a[href="../modules/scheduling.html"]'), "links back to the lesson");
     }, "#p=scheduling:123:2");
   });
