@@ -1,4 +1,4 @@
-/* Module 18: file allocation methods and inode capacity */
+/* Module 18: file allocation methods, inode capacity, path resolution, consistency semantics and free-space records */
 (function () {
   "use strict";
   const { h, panel, select, slider, svg } = OSUI;
@@ -113,5 +113,76 @@
         levels: { spec: S.ints(0, 1, 3, 3), get: () => boxes.map((b) => (b.cb.checked ? 1 : 0)), set: (v) => { v.forEach((x, i) => { boxes[i].cb.checked = x === 1; }); } }
       }, draw);
     }
+  });
+  // ---------- path resolution ----------
+  const PATHS = [
+    ["/home/ana/notes.txt", "/"], ["notes.txt", "/home/ana"], ["../../etc/hosts", "/home/ana"], ["/usr/bin/python", "/"], ["/tmp/latest", "/"],
+    ["/mnt/usb/photos/cat.jpg", "/"], ["/mnt/usb/hidden.txt", "/"], ["/mnt/usb/../../etc/hosts", "/"], ["/etc/hosts/x", "/"], ["/home/ana/loop1", "/"]
+  ];
+  const ERR = { ENOENT: "No such file or directory (ENOENT)", ENOTDIR: "Not a directory (ENOTDIR)", ELOOP: "Too many levels of symbolic links (ELOOP)" };
+  OSUI.register("pathwalk", (el) => {
+    const p = panel(el, "Resolving a path name",
+      "The kernel turns a path into a file one component at a time, reading each directory to find the next name. This small tree has a symbolic link from <code>/usr/bin/python</code> to <code>python3</code>, a link <code>/tmp</code> to <code>/home/ana</code>, a pair of links that point at each other, and a USB stick mounted on <code>/mnt/usb</code>. Choose a path, or type your own.");
+    const tree = L.sampleTree();
+    let path = PATHS[0][0], cwd = PATHS[0][1];
+    const pathIn = h("input", { type: "text", value: path, size: 30, "aria-label": "Path", oninput: () => { path = pathIn.value.trim(); draw(); } });
+    const cwdIn = h("input", { type: "text", value: cwd, size: 14, "aria-label": "Current directory", oninput: () => { cwd = cwdIn.value.trim() || "/"; draw(); } });
+    const pick = select({ label: "Example", options: PATHS.map(([pp, c], i) => ({ value: String(i), label: c === "/" ? pp : `${pp} (from ${c})` })), value: "0",
+      onChange: (v) => { [path, cwd] = PATHS[+v]; pathIn.value = path; cwdIn.value = cwd; draw(); } });
+    p.controls.append(pick.el, h("label", {}, h("span", { text: "Path" }), pathIn), h("label", {}, h("span", { text: "Current directory" }), cwdIn));
+    const out = h("div", { "aria-live": "polite" });
+    p.body.append(h("pre", { class: "small", tabindex: "0", "aria-label": "The example directory tree", text: "/\n├── etc/hosts\n├── home/ana/  notes.txt   latest -> notes.txt   loop1 -> loop2   loop2 -> loop1\n├── mnt/usb/   (disk: hidden.txt)   ← a USB stick is mounted here: photos/cat.jpg\n├── tmp -> /home/ana\n└── usr/bin/   python3   python -> python3" }), out);
+    function draw() {
+      const r = L.resolvePath(tree, path || ".", { cwd });
+      out.replaceChildren(h("ol", {}, r.steps.map((t) => h("li", { text: t }))),
+        h("p", { class: r.ok ? "status-ok" : "status-bad", style: "font-weight:700", text: r.ok ? `Found: ${r.path}, a ${tree.nodes[r.node].type === "dir" ? "directory" : "file"} on the ${tree.nodes[r.node].fs} file system.` : ERR[r.error] }),
+        h("p", { class: "small", text: `${r.lookups} directory lookup${r.lookups === 1 ? "" : "s"}, ${r.links} symbolic link${r.links === 1 ? "" : "s"} followed. Each lookup may mean reading a directory from disk, which is why the kernel keeps a cache of recent lookups (the dentry cache on Linux).` }));
+    }
+    draw();
+  });
+
+  // ---------- consistency semantics ----------
+  OSUI.register("semantics", (el) => {
+    const p = panel(el, "Two programs, one file: when do changes show?",
+      "Programs A and B open the same file, which holds <b>v1</b>. A writes <b>v2</b> while B is reading. What B sees depends on the file system's <b>consistency semantics</b>.");
+    let model = "unix";
+    const sel = select({ label: "Semantics", options: Object.entries(L.SEMANTICS).map(([value, label]) => ({ value, label })), value: model, onChange: (v) => { model = v; draw(); } });
+    p.controls.append(sel.el);
+    const ops = [{ who: "A", op: "open" }, { who: "B", op: "open" }, { who: "A", op: "write", data: "v2" }, { who: "B", op: "read" },
+      { who: "A", op: "close" }, { who: "B", op: "read" }, { who: "B", op: "close" }, { who: "B", op: "open" }, { who: "B", op: "read" }];
+    const out = h("div", { "aria-live": "polite" });
+    p.body.append(out);
+    const WHERE = { unix: "Local file systems on Unix and Linux, and NFS for a single machine's view.", session: "The Andrew File System (AFS); NFS approximates it with close-to-open consistency.", immutable: "Read-only shared software repositories and content-addressed stores, where a new version gets a new name." };
+    function draw() {
+      const r = L.semanticsRun(model, ops);
+      out.replaceChildren(h("div", { class: "table-scroll" }, h("table", { class: "compact" }, h("thead", {}, h("tr", {}, ["Step", "Program", "Does", "Sees", "Why"].map((t) => h("th", { text: t })))),
+        h("tbody", {}, r.steps.map((s, i) => h("tr", {}, h("td", { text: String(i + 1) }), h("td", { text: s.who }), h("td", { text: s.op === "write" ? `write ${s.data}` : s.op }),
+          h("td", { class: s.result === "denied" ? "status-bad" : s.result === "v2" ? "status-ok" : "", text: s.result || "" }), h("td", { class: "small", text: s.note })))))),
+        h("p", { class: "small" }, h("b", { text: "Used by: " }), WHERE[model]));
+    }
+    draw();
+  });
+
+  // ---------- free-space management ----------
+  OSUI.register("freespace", (el) => {
+    const p = panel(el, "Keeping track of free blocks",
+      "Click blocks to free or use them. The same free blocks are shown as the four records a file system can keep: a <b>bitmap</b>, a <b>linked list</b> through the free blocks, <b>groups</b> (an index block lists the next few free blocks) and <b>counting</b> (runs of consecutive free blocks).");
+    const free = [false, false, true, true, true, true, false, false, true, true, false, true, true, true, false, false, false, true, true, true, true, true, false, false];
+    const grid = h("div", { class: "row", role: "group", "aria-label": "Disk blocks" }), out = h("div", { "aria-live": "polite" });
+    p.body.append(grid, out);
+    function draw() {
+      grid.replaceChildren(...free.map((f, i) => h("button", { type: "button", class: `btn ${f ? "secondary" : ""}`, "aria-pressed": f ? "false" : "true", title: `block ${i}: ${f ? "free" : "in use"}`, text: String(i),
+        style: "min-width:2.4rem;padding:.2rem .3rem", onclick: () => { free[i] = !free[i]; draw(); } })));
+      const v = L.freeSpaceViews(free, 4);
+      out.replaceChildren(h("p", { class: "small", text: "Filled buttons are blocks in use; outlined ones are free." }),
+        h("div", { class: "table-scroll" }, h("table", { class: "compact" }, h("thead", {}, h("tr", {}, ["Record", "What is stored", "Size", "Finding 4 free blocks"].map((t) => h("th", { text: t })))),
+          h("tbody", {},
+            h("tr", {}, h("td", { text: "Bitmap" }), h("td", {}, h("code", { text: v.bitmap })), h("td", { text: `${v.cost.bitmapBits} bits, one per block, free or not` }), h("td", { text: "Scan bits in memory; a run of free blocks is easy to spot" })),
+            h("tr", {}, h("td", { text: "Linked list" }), h("td", { text: v.list.length ? v.list.join(" → ") + " → end" : "empty" }), h("td", { text: "Nothing extra: each free block holds the next one's number" }), h("td", { text: "Read 4 blocks from disk, one after another" })),
+            h("tr", {}, h("td", { text: "Grouping" }), h("td", { text: v.groups.map((g) => `[${g.index}: ${g.holds.join(", ") || "–"}]`).join(" → ") || "empty" }), h("td", { text: `${v.cost.groupBlocks} index block${v.cost.groupBlocks === 1 ? "" : "s"}` }), h("td", { text: "Read 1 index block, which names several free blocks at once" })),
+            h("tr", {}, h("td", { text: "Counting" }), h("td", { text: v.runs.map((x) => `(${x.start}, ${x.count})`).join(" ") || "empty" }), h("td", { text: `${v.cost.runPairs} (start, count) pair${v.cost.runPairs === 1 ? "" : "s"}` }), h("td", { text: "Take the first run that is long enough" }))))),
+        h("p", { class: "small", text: "Counting is compact when free space comes in long runs, as it does on a fresh disk; a bitmap's size never changes; a linked list needs no extra space but is slow to search. ext4 keeps bitmaps per block group; XFS and ZFS keep (start, length) runs in trees." }));
+    }
+    draw();
   });
 })();

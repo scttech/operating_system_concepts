@@ -66,7 +66,8 @@ window.OSData.prompts = {
   "file-systems": [
     { k: "try", text: "Use the inode simulator to find the largest file for 4 KB blocks and 4-byte pointers. Change one parameter and predict the new maximum before checking.", to: { id: "inodes" }, label: "Inode simulator" },
     { k: "discuss", text: "Contiguous, linked and indexed allocation each fit a different workload. Pick a workload for each and defend the pairing.", to: { id: "allocating-blocks-to-files" }, label: "Allocation methods" },
-    { k: "write", text: "What happens to the data when you delete a file that has two hard links? What if it had one symbolic link pointing at it?" }
+    { k: "write", text: "What happens to the data when you delete a file that has two hard links? What if it had one symbolic link pointing at it?" },
+    { k: "discuss", text: "Two people edit the same document stored on a network share with session semantics. Both save. What happens to the first person's changes, and how would you design the system to stop this?", to: { id: "sharing" }, label: "Sharing files" }
   ],
   "os-landscape": [
     { k: "try", text: "Pick three systems from the compare tool that differ most from one another. For each, name one design choice that was made for a reason a desktop user would not notice.", to: { id: "compare" }, label: "Compare the systems" },

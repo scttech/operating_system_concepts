@@ -185,12 +185,16 @@ window.OSData = window.OSData || {};
         "Compare contiguous, linked and indexed allocation by speed, fragmentation and growth.",
         "Compute the maximum file size for an inode with direct, indirect and double-indirect pointers.",
         "Explain the difference between a hard link and a symbolic link, and what happens when each target is removed.",
-        "Describe why file systems journal or use copy-on-write."
+        "Describe why file systems journal or use copy-on-write.",
+        "Trace how a path name is resolved through directories, \"..\", symbolic links and mount points, and explain why directory graphs are kept free of cycles.",
+        "Compare UNIX, session and immutable consistency semantics, and the bitmap, linked-list, grouping and counting records of free space."
       ],
       takeaways: [
         "The file's name lives in a directory; everything else about the file lives in its inode.",
         "A hard link is another name for the same inode; a symbolic link is a small file that holds a path.",
-        "After a crash, a journal lets the file system repair itself in seconds instead of scanning the whole disk."
+        "After a crash, a journal lets the file system repair itself in seconds instead of scanning the whole disk.",
+        "One tree can hold many file systems: mounting attaches them, and the VFS gives them all the same interface.",
+        "When several programs share a file, the consistency semantics decide when each sees the others' writes; across a network the answer is rarely \"at once\"."
       ],
       reading: [OSTEP("file-intro", "Files and Directories"), OSTEP("file-implementation", "File System Implementation"), OSTEP("file-journaling", "Crash Consistency: FSCK and Journaling"), MAN(7, "inode"), MAN(7, "symlink")]
     },

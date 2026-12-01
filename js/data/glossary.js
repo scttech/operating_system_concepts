@@ -221,5 +221,10 @@ window.OSData.glossary = [
   ["Character device","I/O","A device read and written as a stream of bytes in order, with no positions, such as a keyboard, a serial port or a terminal."],
   ["Non-blocking I/O","I/O","I/O calls that return at once with whatever is available, possibly nothing (EAGAIN on Unix), instead of putting the process to sleep."],
   ["Double buffering","I/O","Using two buffers so that a device fills one while the program empties the other, letting the two work at the same time."],
-  ["Spooling","I/O","Queueing output for a device that serves one job at a time, such as a printer, by writing each job to disk and feeding them to the device in turn."]
+  ["Spooling","I/O","Queueing output for a device that serves one job at a time, such as a printer, by writing each job to disk and feeding them to the device in turn."],
+  ["Mounting","File systems","Attaching the root of another file system at a directory (the mount point) of the existing tree, hiding whatever that directory held until it is unmounted."],
+  ["Consistency semantics","File systems","The rules for when one process's writes to a shared file become visible to others: at once (UNIX), after the writer closes the file (session), or never because shared files cannot change (immutable)."],
+  ["Superblock","File systems","The record at the start of a file system that describes it: type, size, block size, where the inodes and free-space records are, and whether it was cleanly unmounted."],
+  ["Virtual file system (VFS)","File systems","The kernel layer that gives every file system the same interface, so open, read and write work alike on ext4, NTFS, network shares and /proc."],
+  ["Network File System (NFS)","File systems","A protocol that makes a directory on a server appear in a client's tree; each lookup, read and write becomes a remote call, and clients cache data with close-to-open consistency."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

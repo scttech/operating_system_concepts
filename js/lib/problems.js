@@ -9,7 +9,7 @@
  */
 (function (root, factory) {
   const deps = typeof module === "object" && module.exports
-    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem", "schedeval", "iosys"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
+    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem", "schedeval", "iosys", "fsys"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
     : root.OSLib;
   const api = factory(deps);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -292,7 +292,7 @@
         prompt: `<p>A file system uses <b>${blockSize.toLocaleString("en-US")}-byte</b> blocks and <b>${ptrSize}-byte</b> block pointers. Each inode has <b>${direct} direct</b> pointers, <b>one single-indirect</b> pointer${levels >= 2 ? ", and <b>one double-indirect</b> pointer" : ""}. What is the <b>maximum file size</b> in <b>KiB</b> (1 KiB = 1,024 bytes)?</p>`,
         steps: [`<b>Pointers per block:</b> ${blockSize} / ${ptrSize} = <b>${k}</b>.`,
           `<b>Data blocks reachable:</b> ${direct} (direct) + ${k} (single)${levels >= 2 ? ` + ${k} × ${k} = ${(k * k).toLocaleString("en-US")} (double)` : ""} = <b>${blocks.toLocaleString("en-US")}</b>.`,
-          `<b>Size</b> = ${blocks.toLocaleString("en-US")} × ${blockSize} bytes = ${bytes.toLocaleString("en-US")} bytes = <b>${kib.toLocaleString("en-US")} KiB</b>.`],
+          `<b>Size</b> = ${blocks.toLocaleString("en-US")} × ${blockSize} bytes = ${bytes.toLocaleString("en-US")} bytes = <b>${kib} KiB</b>.`],
         hint: "First find how many pointers fit in one block."
       };
     }
@@ -474,7 +474,24 @@
     }
   };
 
-  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames, burst, little, buffering };
+  // ---------- 17. Free-space bitmap ----------
+  const bitmap = {
+    title: "Free-space bitmap", module: "file-systems",
+    random(rng, level) {
+      return { diskGiB: pick(rng, level === 1 ? [1, 2, 4, 8, 16, 32] : [64, 128, 256, 512, 1024, 2048]), blockKiB: pick(rng, level === 1 ? [1, 2, 4] : [1, 2, 4, 8, 16, 64]) };
+    },
+    build({ diskGiB, blockKiB }) {
+      const blocks = (diskGiB * 1024 * 1024) / blockKiB, kib = L.bitmapBytes(diskGiB * 2 ** 30, blockKiB * 1024) / 1024;
+      return { title: "Size of a free-space bitmap", answerType: "number", answer: kib, answerText: String(kib), tolerance: 0, unit: "KiB",
+        prompt: `<p>A file system keeps a bitmap with one bit per block to record free space. The disk holds <b>${diskGiB} GiB</b> and blocks are <b>${blockKiB} KiB</b>. How large is the bitmap, in <b>KiB</b>?</p>`,
+        steps: [`Number of blocks = disk size ÷ block size = ${diskGiB} GiB ÷ ${blockKiB} KiB = ${diskGiB} × 1,048,576 KiB ÷ ${blockKiB} KiB = ${blocks.toLocaleString("en-US")} blocks.`,
+          `One bit per block: ${blocks.toLocaleString("en-US")} bits ÷ 8 = ${(blocks / 8).toLocaleString("en-US")} bytes.`,
+          `In KiB: ${(blocks / 8).toLocaleString("en-US")} ÷ 1,024 = <b>${kib} KiB</b>${kib >= 1024 ? ` (${(kib / 1024).toLocaleString("en-US")} MiB)` : ""}.`],
+        hint: "Count the blocks, then divide by 8 to turn one bit per block into bytes." };
+    }
+  };
+
+  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames, burst, little, buffering, bitmap };
   const kindList = Object.entries(KINDS).map(([id, k]) => ({ id, title: k.title, module: k.module }));
 
   const isKind = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);   // own properties only: "constructor" and "__proto__" are not problem kinds

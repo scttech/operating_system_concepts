@@ -35,6 +35,30 @@
     <li><b>Access methods:</b> sequential (read next), direct/random (read block <i>k</i>) and indexed.</li>
   </ul>
 
+  <h2 id="directories">Directory structures and path names</h2>
+  <p>Directories have grown more flexible over time, and each step solved a real problem:</p>
+  <ul>
+    <li><b>Single-level:</b> one directory for everything. Every name on the system must be unique, which fails as soon as two people both want a file called <code>notes</code>.</li>
+    <li><b>Two-level:</b> one directory per user, under a master directory. Names need only be unique per user, but users cannot organise their own files or easily share.</li>
+    <li><b>Tree:</b> directories inside directories, with a <b>current directory</b> for each process. A path is <b>absolute</b> (from the root, <code>/home/ana/notes.txt</code>) or <b>relative</b> (from the current directory, <code>../etc/hosts</code>).</li>
+    <li><b>Acyclic graph:</b> a file or directory may appear in more than one place, through <a href="#links">links</a>. Sharing becomes easy, but deleting needs care: a file is removed only when its last hard link goes, and a symbolic link may be left dangling.</li>
+    <li><b>General graph:</b> if links could create cycles, a search could loop forever and a whole cycle could become unreachable yet never freed. Unix avoids this by forbidding hard links to directories and limiting how many symbolic links one lookup may follow.</li>
+  </ul>
+  <p>Inside, a directory is a table from names to inode numbers. A <b>linear list</b> is simple but must be scanned for every lookup and every new name (to check it is not taken); large directories therefore use a <b>hash table</b> (ext4's htree) or a <b>B-tree</b> (XFS, NTFS, APFS), and the kernel keeps recently used lookups in memory (Linux's dentry cache).</p>
+  <p>One tree can span several devices. <dfn data-term="Mounting">Mounting</dfn> attaches the root of another file system at a directory, the <b>mount point</b>, of the existing tree. Whatever that directory held before is hidden until the file system is unmounted. Unix and macOS build one tree this way (a USB stick appears under <code>/media</code> or <code>/Volumes</code>); Windows traditionally gives each volume a drive letter, though it can also mount a volume on a folder.</p>
+  <div data-sim="pathwalk"></div>
+  <div class="callout"><p><b>Try it:</b> follow <code>/usr/bin/python</code> through its link; then <code>/mnt/usb/hidden.txt</code>, which exists on the disk but is hidden by the mount; then <code>/mnt/usb/../../etc/hosts</code>, where “..” at the USB stick's root leaves through the mount point. Finally try <code>/home/ana/loop1</code>: two links that point at each other, stopped by the limit on links followed.</p></div>
+
+  <h2 id="sharing">Sharing files: consistency semantics and locking</h2>
+  <p>When several processes, possibly on different computers, use one file at once, the system must say when one's writes become visible to the others. These rules are its <dfn data-term="Consistency semantics">consistency semantics</dfn>:</p>
+  <ul>
+    <li><b>UNIX semantics:</b> a write is visible at once to every process that has the file open. Natural on one machine, expensive across a network, because every write must reach everyone.</li>
+    <li><b>Session semantics:</b> each process works on its own copy from <code>open</code> to <code>close</code>; changes become visible only to sessions that open the file after the writer closes it. The Andrew File System (AFS) works this way, and NFS's “close-to-open” consistency approximates it. If two sessions change the file, the last to close wins.</li>
+    <li><b>Immutable shared files:</b> once a file is shared it can never change; a new version gets a new name. Trivial to keep consistent, and the basis of many software repositories and content-addressed stores.</li>
+  </ul>
+  <div data-sim="semantics"></div>
+  <p>Programs that must coordinate their own updates use <b>file locks</b>. A <b>shared</b> lock lets many readers in; an <b>exclusive</b> lock admits one writer. Locks are <b>mandatory</b> when the system enforces them on every access (Windows), or <b>advisory</b> when they work only between programs that ask for them (<code>flock</code> and <code>fcntl</code> on Unix), so a program that ignores the lock can still write.</p>
+
   <h2>Allocating blocks to files</h2>
   <p>How a file's blocks are placed on disk determines speed, space efficiency and how well files can grow.</p>
   <div data-sim="alloc"></div>
@@ -138,12 +162,17 @@ shutil.rmtree(folder)</code></pre>
   </div>
 
   <h2>Free space and reliability</h2>
+  <p>A file system must find free blocks quickly whenever a file grows, and it records them in one of four ways. A <b>bitmap</b> keeps one bit per block: compact and fast to search in memory, but its size is fixed by the disk (a 1 TB disk with 4 KB blocks needs a 32 MB bitmap). A <b>linked list</b> chains the free blocks through themselves, so it costs no extra space, but finding many free blocks means reading each in turn. <b>Grouping</b> stores in one free block the addresses of the next several free blocks, so one read finds many. <b>Counting</b> records runs as (first block, count) pairs, which is tiny when free space comes in long stretches; modern systems keep such runs, or extents, in trees.</p>
+  <div data-sim="freespace"></div>
   <ul>
-    <li><b>Free-space tracking:</b> bitmaps (1 bit per block) or free lists/extents.</li>
     <li><b>Crash consistency:</b> a single logical operation (creating a file) touches several structures (bitmap, inode, directory). A crash in the middle leaves them inconsistent. Old systems ran <code>fsck</code> over the whole disk; modern file systems use <dfn data-term="Journaling">journaling</dfn> (write-ahead log) or copy-on-write designs to recover quickly.</li>
     <li><b>Performance:</b> the buffer cache, read-ahead, delayed writes and extents (ranges of blocks instead of single pointers, as in ext4 and NTFS).</li>
-    <li><b>Layering:</b> a Virtual File System (VFS) layer lets the same system calls work across ext4, NTFS, NFS and others.</li>
   </ul>
+
+  <h2 id="layers">The layers: VFS, caches and network file systems</h2>
+  <p>On disk, each file system starts with a <dfn data-term="Superblock">superblock</dfn>: a small record of the file system's type, size, block size, where the inode table and free-space records are, and whether it was cleanly unmounted. Mounting reads it first. Above every file system type sits the <dfn data-term="Virtual file system (VFS)">virtual file system</dfn> layer, so <code>open</code>, <code>read</code> and <code>write</code> work the same on ext4, NTFS, a USB stick's FAT, a network share or <code>/proc</code>. The VFS deals in a few generic objects (on Linux: the superblock, the inode, the directory entry and the open file), each with a table of functions that the particular file system fills in.</p>
+  <p>Older systems kept two caches: a <b>buffer cache</b> of disk blocks for <code>read</code> and <code>write</code>, and the virtual-memory pages used by memory-mapped files. A file used both ways was cached twice, wasting memory, and the two copies could disagree. Modern kernels use a <b>unified page cache</b>: file data lives once, in pages, and both <code>read</code> and <code>mmap</code> use it (<a href="virtual-memory.html">Module 15</a>).</p>
+  <p>A <dfn data-term="Network File System (NFS)">network file system</dfn> such as NFS makes a directory on a server appear in the client's tree. The client mounts it like a disk; afterwards each path lookup, read and write becomes a remote procedure call to the server, one directory component at a time. Classic NFS servers kept no record of which clients had which files open (they were <b>stateless</b>), so a server could crash and restart without clients noticing more than a delay; NFSv4 adds state for locks and delegations. Clients cache data and attributes to avoid a network round trip per read, which is exactly why NFS offers close-to-open rather than UNIX semantics.</p>
 
   <div class="callout"><p><b>Practice the calculations:</b> <a href="../pages/problems.html#topic=inode">maximum file size problems</a> (random problems with worked solutions).</p></div>
 
@@ -181,6 +210,7 @@ shutil.rmtree(folder)</code></pre>
 <script src="../js/progress.js"></script>
 <script src="../js/quiz.js"></script>
 <script src="../js/lib/misc.js"></script>
+<script src="../js/lib/fsys.js"></script>
 <script src="../js/lib/share.js"></script>
 <script src="../js/sims/file-systems.js"></script>
 </body>

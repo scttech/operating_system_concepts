@@ -115,10 +115,11 @@ window.OSData.teaching = {
     misconceptions: [
       ["A file name is part of the file.", "In Unix the name is a directory entry pointing at an inode. The file's data and metadata belong to the inode, which is why one file can have several names."],
       ["Deleting a file erases its data.", "Removing a name decrements a link count. Data is freed when the count and the open-file count reach zero, and the blocks are usually not overwritten."],
-      ["A symbolic link and a hard link are the same.", "A hard link is another name for the same inode. A symbolic link is a small file containing a path, which can dangle."]
+      ["A symbolic link and a hard link are the same.", "A hard link is another name for the same inode. A symbolic link is a small file containing a path, which can dangle."],
+      ["Mounting a drive copies its files into the directory.", "Nothing is copied: the mounted file system's root is laid over the directory, and the directory's own contents are hidden until it is unmounted."]
     ],
     demos: [{ title: "How big can a file get?", steps: ["Give the class a block size and pointer size.", "Have them compute the maximum file size with direct, single, double and triple indirect blocks.", "Check with the inode simulator and change one parameter."], to: { id: "inodes" } }],
-    listen: ["Pointers per block = block size / pointer size, and each indirect level multiplies. A common error is forgetting the direct blocks.", "Contiguous for read-mostly sequential files, linked for sequential only, indexed for random access. Look for the weakness of each.", "Two hard links: the data stays until the last name is removed. A symbolic link left behind now points at nothing."]
+    listen: ["Pointers per block = block size / pointer size, and each indirect level multiplies. A common error is forgetting the direct blocks.", "Contiguous for read-mostly sequential files, linked for sequential only, indexed for random access. Look for the weakness of each.", "Two hard links: the data stays until the last name is removed. A symbolic link left behind now points at nothing.", "The last session to close wins and the other's changes are silently lost; fixes include locking the file while it is edited, detecting the conflict and asking, or merging changes as online editors do."]
   },
   "os-landscape": {
     misconceptions: [
