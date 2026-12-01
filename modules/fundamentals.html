@@ -28,7 +28,7 @@
   <p class="lead">An operating system sits between applications and hardware. It shares the machine fairly, hides hardware details behind clean abstractions, and protects programs from one another.</p>
 
   <div class="toc"><strong>On this page</strong>
-    <ul><li><a href="#roles">What an OS does</a></li><li><a href="#modes">Kernel mode and user mode</a></li><li><a href="#events">Interrupts, traps and exceptions</a></li><li><a href="#syscall">System calls</a></li><li><a href="#structure">OS structure</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
+    <ul><li><a href="#roles">What an OS does</a></li><li><a href="#modes">Kernel mode and user mode</a></li><li><a href="#events">Interrupts, traps and exceptions</a></li><li><a href="#syscall">System calls</a></li><li><a href="#structure">OS structure</a></li><li><a href="#environments">Computing environments</a></li><li><a href="#open-source">Open-source operating systems</a></li><li><a href="#tracing">Debugging and tracing</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
 
   <h2 id="roles">What an OS does</h2>
   <ul>
@@ -102,6 +102,27 @@ print("C")                        # (3) ...and the buffer is written out later: 
   </table>
   <div class="callout warn"><p><b>Common confusion:</b> the OS is not the shell, the GUI or the whole distribution. The kernel is the privileged core; the rest is user-space software.</p></div>
   <div class="callout"><p><b>Beyond the big three:</b> phones, cars, single-board computers and mainframes make very different choices about these same ideas. See <a href="os-landscape.html">Module 20</a> to compare Android, iOS, Qubes OS, Raspberry Pi OS, real-time systems and IBM's z/OS, z/VSE and IBM i.</p></div>
+
+  <h2 id="environments">Computing environments</h2>
+  <p>The same operating-system ideas serve very different settings, and each setting stresses different ones:</p>
+  <ul>
+    <li><b>Personal computers and mobile devices:</b> one user, responsiveness first. Phones add battery life, sensors and strict sandboxing of apps (<a href="os-landscape.html">Module 20</a>).</li>
+    <li><b>Client-server:</b> servers offer a service (files, web pages, databases) and clients ask for it. Here throughput, many concurrent connections and reliability matter most.</li>
+    <li><b>Peer-to-peer:</b> no central server; every node is both client and server, and nodes must find each other first (file sharing, some messaging and update systems).</li>
+    <li><dfn data-term="Cloud computing">Cloud computing</dfn>: computing rented over the internet, built on virtualization (<a href="virtualization.html">Module 21</a>). Providers offer <b>infrastructure</b> (IaaS: virtual machines, disks and networks you manage yourself), <b>platforms</b> (PaaS: you supply the program, they run it) or finished <b>software</b> (SaaS: you just use it).</li>
+    <li><b>Embedded and real-time systems:</b> cars, routers, medical devices and appliances, where the operating system is small and deadlines may matter more than speed (<a href="advanced-scheduling.html">Module 9</a>).</li>
+  </ul>
+
+  <h2 id="open-source">Open-source operating systems</h2>
+  <p>Much of the software in this course can be read and changed by anyone, because it is <b>open source</b>: its source code is published under a licence that allows study, change and redistribution. Richard Stallman started the GNU project in 1983 to build a free Unix-like system, and its General Public License (GPL) introduced <dfn data-term="Copyleft">copyleft</dfn>: anyone may change and share the code, but changed versions they distribute must stay under the same terms. In 1991 Linus Torvalds released the Linux kernel under the GPL, and with the GNU tools it became the systems people now call Linux. The BSD systems (FreeBSD, OpenBSD, NetBSD) descend from Berkeley's Unix and use <b>permissive</b> licences, which allow the code to be used even in closed products; macOS and iOS contain BSD code for this reason. For learning, open source means the real thing is there to read: the <a href="../handson/07-booting-a-kernel.html">xv6 lab</a> builds a small teaching kernel, and the Linux source is the reference for much of this site. (This site itself is open source, under the MIT licence.)</p>
+
+  <h2 id="tracing">Debugging and tracing an operating system</h2>
+  <p>Brian Kernighan observed that debugging is twice as hard as writing the code in the first place, and a kernel is the hardest place of all: it cannot simply be stopped in a debugger while it is running the machine. Operating systems therefore provide ways to look inside without stopping:</p>
+  <ul>
+    <li><b>Logs and dumps.</b> The kernel writes messages to a log (<code>dmesg</code>, the system journal). When a program crashes, the system can save a <dfn data-term="Core dump">core dump</dfn>, a copy of its memory, for a debugger to examine later; when the kernel itself crashes, mechanisms such as Linux's kdump save the kernel's memory in the same way.</li>
+    <li><b>Counters and profilers.</b> Tools such as <code>top</code>, <code>vmstat</code> and <code>iostat</code> read the kernel's counters; <code>perf</code> samples where the CPU spends its time, inside programs and the kernel alike.</li>
+    <li><b>Tracing.</b> <code>strace</code> shows a program's system calls (<a href="../handson/05-system-calls.html">Hands-on Lab 5</a>). DTrace, from Solaris and now on macOS and FreeBSD, and Linux's <dfn data-term="eBPF">eBPF</dfn> go further: they let an administrator attach small, verified programs to almost any point in the running kernel (a function, a system call, a disk request) to count, time or record events, safely and with little overhead, on a production machine.</li>
+  </ul>
 
   <details class="deeper">
     <summary><span class="badge">Advanced</span>Going deeper: how a system call really enters the kernel</summary>

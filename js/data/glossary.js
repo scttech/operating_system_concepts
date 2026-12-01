@@ -231,5 +231,17 @@ window.OSData.glossary = [
   ["OpenMP","Threads","A standard for C, C++ and Fortran in which the programmer marks code as parallel (for example #pragma omp parallel for) and the compiler and runtime create and manage the threads."],
   ["Thread cancellation","Threads","Stopping a thread before it finishes: at once (asynchronous, rarely safe) or at the next safe cancellation point (deferred, the POSIX default)."],
   ["Thread-local storage","Threads","Variables of which each thread has its own copy, lasting as long as the thread, such as errno."],
-  ["Scheduler activation","Threads","A way for the kernel to tell a user-level thread library, through upcalls, that one of its threads is about to block or can resume, so the library can keep its CPUs busy."]
+  ["Scheduler activation","Threads","A way for the kernel to tell a user-level thread library, through upcalls, that one of its threads is about to block or can resume, so the library can keep its CPUs busy."],
+  ["Hashed page table","Memory","A page table that hashes the virtual page number into buckets holding (page, frame) pairs, so its size follows the memory in use rather than the size of the address space."],
+  ["Inverted page table","Memory","One table for the whole system with an entry per physical frame, recording which process and page occupy it; small, but finding a page needs a search, usually through a hash table."],
+  ["Dynamic linking","Memory","Connecting a program to its libraries when it is loaded or run, rather than copying the library code into the executable when it is built."],
+  ["Shared library","Memory","A library loaded once and mapped into every process that uses it, so its read-only code pages are shared (.so, .dll, .dylib)."],
+  ["Bad block","I/O","A disk block that can no longer be read reliably; drives remap such blocks to spare sectors and report the count through SMART."],
+  ["Swap space","Virtual memory","Disk space, a partition or a file, where virtual memory keeps pages that do not fit in RAM."],
+  ["Network-attached storage (NAS)","I/O","A file server reached over an ordinary network; clients see files, through protocols such as NFS or SMB."],
+  ["Storage-area network (SAN)","I/O","A dedicated network that offers raw blocks to servers (Fibre Channel, iSCSI), so each server sees what looks like a local disk."],
+  ["Cloud computing","Fundamentals","Computing rented over the internet, built on virtualization: infrastructure (IaaS), platforms (PaaS) or finished software (SaaS)."],
+  ["Copyleft","Fundamentals","A licence condition, as in the GNU GPL, that lets anyone change and share software but requires changed versions they distribute to keep the same freedoms."],
+  ["Core dump","Fundamentals","A copy of a crashed program's memory saved to a file, so a debugger can examine its state after the fact."],
+  ["eBPF","Fundamentals","A Linux facility that lets small, verified programs run at chosen points inside the kernel to trace, count or filter events safely on a live system."]
 ].map(([term, cat, def]) => ({ term, cat, def }));
