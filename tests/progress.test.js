@@ -110,6 +110,8 @@
     assert.equal(L.PROGRESS_LEGACY_V1.length, 20, "19 modules, indexed from 1");
     const v2 = L.parseProgress(JSON.stringify({ v: 2, visited: { crypto: "2026-12-01", "Bad Id": "2026-12-01", 7: "2026-12-01", __proto__: "2026-12-01" }, quiz: {}, cards: {}, exams: [] }));
     assert.deepEqual(v2.progress.visited, { crypto: "2026-12-01" }, "numbers and malformed ids are dropped in version 2");
-    D.modules.forEach((m) => assert.ok(L.PROGRESS_LEGACY_V1.includes(m.id) || m.id === "crypto", `${m.id} existed when version 1 was in use (or was added after)`));
+    const ADDED_AFTER_V1 = ["crypto", "kernel-memory"];   // modules created after progress files keyed by number stopped being written
+    D.modules.forEach((m) => assert.ok(L.PROGRESS_LEGACY_V1.includes(m.id) || ADDED_AFTER_V1.includes(m.id), `${m.id} existed when version 1 was in use, or is listed as added after`));
+    L.PROGRESS_LEGACY_V1.slice(1).forEach((id) => assert.ok(D.moduleById(id), `${id}, a version 1 module, still exists`));
   });
 })();

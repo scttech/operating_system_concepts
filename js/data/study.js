@@ -138,6 +138,24 @@ window.OSData = window.OSData || {};
       ],
       reading: [OSTEP("vm-beyondphys", "Beyond Physical Memory: Mechanisms"), OSTEP("vm-beyondphys-policy", "Beyond Physical Memory: Policies"), DOCS("admin-guide/mm/concepts.html", "Linux memory management concepts")]
     },
+    "kernel-memory": {
+      objectives: [
+        "Explain why every process needs a minimum number of frames, and what happens below it.",
+        "Compute equal, proportional and priority shares of the frames for a set of processes.",
+        "Compare global and local replacement, and say what each costs.",
+        "Describe how page-fault-frequency control grows and shrinks a process's frames, and predict its decisions for a simple program.",
+        "Trace a buddy allocator through a sequence of requests and frees, showing each split, merge and the internal fragmentation.",
+        "Explain how slab caches allocate small kernel objects, and why they waste less than rounding to a power of two."
+      ],
+      takeaways: [
+        "Frames are shared by a rule (equal, proportional or by priority) above a floor set by the processor: below it, an instruction can never finish.",
+        "Global replacement uses memory better; local replacement keeps each process's performance its own.",
+        "Page-fault frequency watches the symptom directly: too many faults, more frames; too few, give some back.",
+        "The buddy system makes splitting and merging cheap, at the price of rounding every block up to a power of two.",
+        "Slab caches sit on top of it and carve pages into exact-size slots for the kernel's many small, short-lived objects."
+      ],
+      reading: [OSTEP("vm-freespace", "Free-space management (including the buddy allocator)"), OSTEP("vm-beyondphys-policy", "Beyond physical memory: policies"), DOCS("core-api/memory-allocation.html", "Linux kernel: Memory allocation guide", "which kernel allocator to use, from kmalloc and slab caches to whole pages"), DOCS("admin-guide/mm/concepts.html", "Linux kernel: Memory management concepts", "zones, nodes, reclaim, compaction and the OOM killer"), MAN(5, "slabinfo", "the slab caches of a running Linux kernel")]
+    },
     "disk-io": {
       objectives: [
         "Break the time to read a disk block into seek, rotation and transfer, and compute each.",

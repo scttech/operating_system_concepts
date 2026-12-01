@@ -88,6 +88,17 @@
       `signature on "${signed}": ${sig}`, ...[signed, "Pay Bob 99 dollars"].map((t) => `verify "${t}": ${Cr.rsaVerify(t, sig, k.publicKey).valid ? "True" : "False"}`),
       `an attacker factors ${k.n} = ${f.p} x ${f.q} after ${f.tries} trial divisions, and can then compute d`];
   }
+  const Km = require("../js/lib/kmem.js");
+  function buddyExpected() {
+    const seq = [["A", 21], ["B", 30], ["C", 60], "A", ["D", 100], "B", "C", ["E", 100], "D", "E"];
+    const ops = seq.map((x) => (Array.isArray(x) ? { op: "alloc", name: x[0], size: x[1] } : { op: "free", name: x }));
+    return Km.buddyRun(256, 8, ops).steps.map((s) => {
+      const line = s.op === "alloc"
+        ? `alloc ${s.name} ${s.size} KB -> ${Km.buddyBlockSize(s.size, 8)} KB block at ${s.blocks.find((b) => b.name === s.name).start}${s.splits.length ? ` (split ${s.splits.join(", ")})` : ""}`
+        : `free ${s.name} -> ${s.merges.length ? `merged into ${s.merges.join(", ")}` : "buddy in use, no merge"}`;
+      return `${line.padEnd(54)} ${s.blocks.map((b) => (b.free ? `[${b.size}]` : `[${b.name}:${b.size}]`)).join("")}`;
+    });
+  }
   const mode = (what, octal, sym) => `${what.padEnd(36)} ${octal} (${sym})`;
   const EXPECT = {
     pagetable_translate: { unix: false, lines: pagetableExpected },
@@ -111,6 +122,7 @@
     stack_frame_sim: { unix: false, lines: stackExpected },
     raid_parity: { unix: false, lines: raidExpected },
     rsa_toy: { unix: false, lines: rsaExpected },
+    buddy_alloc: { unix: false, lines: buddyExpected },
     write_ahead_log: { unix: false, lines: () => ["wrote 3 records (A=1, B=2, A=5) to the log", "full log replays to: A=5, B=2 (3 records)", "log cut in the middle of the last record: replays to A=1, B=2 (2 records)", "a flipped bit in the second record is caught by its checksum: replays to A=1, B=0 (1 record)"] },
     inode_links: { unix: true, lines: () => ["created original.txt: link count 1", "after link(): link count 2, same inode: yes", "the symbolic link has its own inode: yes", "after removing the original name: link count 1, data still readable: yes", "the symbolic link now dangles (opening it fails): yes"] }
   };

@@ -265,7 +265,7 @@ print("critical path: " + " -&gt; ".join(reversed(chain)))                # (3) 
   <div class="callout"><p><b>Try it:</b> tamper with the kernel and the chain breaks there, with the modules never reached. Tamper with the boot loader and the kernel, which is unchanged, is also untrusted: its signature was never checked by anything trustworthy. The strength of the chain is the strength of its weakest link, and of the keys at its root.</p></div>
 
   <h2 id="others">Other kinds of machine</h2>
-  <p>The pattern, a chain of ever-more-capable loaders, is universal. The details vary, as the systems in <a href="os-landscape.html">Module 19</a> show:</p>
+  <p>The pattern, a chain of ever-more-capable loaders, is universal. The details vary, as the systems in <a href="os-landscape.html">Module 20</a> show:</p>
   <ul>
     <li><b>Raspberry Pi:</b> the graphics processor, not the CPU, starts first, running code from its own ROM that reads boot files from the SD card before the main CPU starts at all.</li>
     <li><b>Phones:</b> a ROM boot loader verifies the next stage, which verifies the next, up to the Android or iOS kernel (<em>verified boot</em>). Unlocking the bootloader deliberately breaks the chain.</li>

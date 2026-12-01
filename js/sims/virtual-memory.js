@@ -10,7 +10,8 @@
     "Strong locality": "1 2 1 2 3 1 2 1 3 2 1 4 5 4 5 4 1 5 4 5",
     "Sequential scan (loop)": "1 2 3 4 5 1 2 3 4 5 1 2 3 4 5"
   };
-  const ALGO_COLORS = { FIFO: "var(--c1)", LRU: "var(--c3)", OPT: "var(--c2)", CLOCK: "var(--c4)" };
+  const ALGO_COLORS = { FIFO: "var(--c1)", LRU: "var(--c3)", OPT: "var(--c2)", CLOCK: "var(--c4)", LFU: "var(--c6)", MFU: "var(--c8)" };
+  const DASH = { CLOCK: "7 4", MFU: "2 3" };   // a second cue besides colour
 
   OSUI.register("pagerepl", (el) => {
     const p = panel(el, "Page-replacement simulator",
@@ -74,7 +75,7 @@
       const maxF = 8, W = 720, H = 300, m = { l: 44, r: 20, t: 30, b: 38 };
       const data = Object.keys(L.pageAlgos).map((a) => ({ a, pts: L.faultsByFrames(refs, a, maxF) }));
       d3.select(cmp).selectAll("*").remove();
-      const s = svg(cmp, W, H, "Page faults versus frames for FIFO, LRU, OPT and Clock");
+      const s = svg(cmp, W, H, "Page faults versus frames for every replacement algorithm");
       const x = d3.scaleLinear().domain([1, maxF]).range([m.l, W - m.r]);
       const y = d3.scaleLinear().domain([0, d3.max(data, (d) => d3.max(d.pts, (q) => q.faults)) + 1]).range([H - m.b, m.t]);
       s.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(maxF).tickFormat(d3.format("d")));
@@ -82,14 +83,14 @@
       s.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 4).attr("text-anchor", "middle").style("font-size", "12px").text("Number of frames");
       data.forEach((d) => {
         s.append("path").attr("d", d3.line().x((q) => x(q.frames)).y((q) => y(q.faults))(d.pts)).attr("fill", "none").style("stroke", ALGO_COLORS[d.a])
-          .attr("stroke-width", d.a === algo ? 4 : 2).attr("stroke-dasharray", d.a === "CLOCK" ? "7 4" : null).attr("opacity", d.a === algo ? 1 : 0.8);
+          .attr("stroke-width", d.a === algo ? 4 : 2).attr("stroke-dasharray", DASH[d.a] || null).attr("opacity", d.a === algo ? 1 : 0.8);
         s.selectAll(null).data(d.pts).join("circle").attr("cx", (q) => x(q.frames)).attr("cy", (q) => y(q.faults)).attr("r", 3).style("fill", ALGO_COLORS[d.a])
           .append("title").text((q) => `${d.a}, ${q.frames} frames: ${q.faults} faults`);
       });
       // legend (end-of-line labels collide because the curves converge once memory is large enough)
       Object.keys(L.pageAlgos).forEach((a, i) => {
-        const lx = W - m.r - 4 - (3 - i) * 78;
-        s.append("line").attr("x1", lx - 24).attr("x2", lx - 4).attr("y1", 12).attr("y2", 12).style("stroke", ALGO_COLORS[a]).attr("stroke-width", 3).attr("stroke-dasharray", a === "CLOCK" ? "5 3" : null);
+        const n = Object.keys(L.pageAlgos).length, lx = W - m.r - 4 - (n - 1 - i) * 68;
+        s.append("line").attr("x1", lx - 24).attr("x2", lx - 4).attr("y1", 12).attr("y2", 12).style("stroke", ALGO_COLORS[a]).attr("stroke-width", 3).attr("stroke-dasharray", DASH[a] || null);
         s.append("text").attr("x", lx).attr("y", 16).style("font-size", "12px").style("font-weight", a === algo ? 700 : 400).text(a);
       });
       const f = data.find((d) => d.a === "FIFO").pts;

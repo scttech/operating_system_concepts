@@ -26,8 +26,8 @@
   <p class="eyebrow">Hands-on with Docker · Lab 8</p>
   <h1>Exploring other operating systems</h1>
   <p class="lead">A capstone. Every lab so far used Linux, or xv6 (a teaching kernel). Here you boot a <em>third</em>, a complete, real, independently designed system, <b>OpenBSD</b>, and compare it with Linux using the same commands. Then you fill in a worksheet you can reuse on any other system.</p>
-  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/virtualization.html">Module 20 Virtualization &amp; Containers</a>, <a href="../modules/boot.html">Module 5 Boot Process</a>, <a href="../modules/fundamentals.html">Module 1 OS Fundamentals</a></span></div>
-  <p><b>Concept link:</b> <a href="../modules/fundamentals.html">Module 1</a> describes what every operating system provides and how kernels are structured; <a href="../modules/virtualization.html">Module 20</a> explains the emulation used to run a different one.</p>
+  <div class="lab-meta"><span>About 40 minutes</span><span>Intermediate</span><span>Related: <a href="../modules/virtualization.html">Module 21 Virtualization &amp; Containers</a>, <a href="../modules/boot.html">Module 5 Boot Process</a>, <a href="../modules/fundamentals.html">Module 1 OS Fundamentals</a></span></div>
+  <p><b>Concept link:</b> <a href="../modules/fundamentals.html">Module 1</a> describes what every operating system provides and how kernels are structured; <a href="../modules/virtualization.html">Module 21</a> explains the emulation used to run a different one.</p>
 
   <h2>What you will learn</h2>
   <ul>
@@ -199,7 +199,7 @@ brw-r-----  1 root  operator  17, 0 Oct  7 05:24 /dev/rd0a
 #
 crw-rw-rw- 1 root root 1, 3 Nov 18 22:38 /dev/null
 </code></pre>
-      <p class="why"><b>Why this matters:</b> the same <code>/dev/null</code>, the “discard everything” device, exists on both systems and starts with <code>c</code> (a <b>character device</b>, which handles a stream of bytes). But its numbers are <code>2, 2</code> on OpenBSD and <code>1, 3</code> on Linux. A major number picks the <em>driver</em>, a minor number picks the <em>instance</em>, and each kernel numbers its drivers in its own way. The disk <code>/dev/rd0a</code> starts with <code>b</code>, a <b>block device</b> (data in fixed-size blocks). The root file system type is <code>ffs</code>, the <b>Fast File System</b> that BSD pioneered and that many later systems learned from (Module 17), where Linux containers show <code>overlay</code> (Lab 4).</p>
+      <p class="why"><b>Why this matters:</b> the same <code>/dev/null</code>, the “discard everything” device, exists on both systems and starts with <code>c</code> (a <b>character device</b>, which handles a stream of bytes). But its numbers are <code>2, 2</code> on OpenBSD and <code>1, 3</code> on Linux. A major number picks the <em>driver</em>, a minor number picks the <em>instance</em>, and each kernel numbers its drivers in its own way. The disk <code>/dev/rd0a</code> starts with <code>b</code>, a <b>block device</b> (data in fixed-size blocks). The root file system type is <code>ffs</code>, the <b>Fast File System</b> that BSD pioneered and that many later systems learned from (Module 18), where Linux containers show <code>overlay</code> (Lab 4).</p>
     </li>
     <li>
       <h3>The installer is a shell script</h3>
@@ -217,7 +217,7 @@ lrwxr-xr-x  1 root  wheel  11 Oct  7 05:24 /install -&gt; install.sub
 
   <h2>Try it yourself</h2>
   <ol>
-    <li>Start the interactive session (<code>docker run -it --rm --label oslab=true oslab-08-openbsd</code>) and read <code>/install.sub</code> with <code>more</code>. Find where it calls <code>fdisk</code> and <code>newfs</code>. Which steps match what Module 17 says a file system needs?</li>
+    <li>Start the interactive session (<code>docker run -it --rm --label oslab=true oslab-08-openbsd</code>) and read <code>/install.sub</code> with <code>more</code>. Find where it calls <code>fdisk</code> and <code>newfs</code>. Which steps match what Module 18 says a file system needs?</li>
     <li>Run <code>ifconfig</code> in the guest. Which network devices does it show, and why is there no real network? (Look at the <code>-nic none</code> option in the helper script.)</li>
     <li>Pick another system from the table and, if you can reach its download, try to boot it the same way. Use the worksheet below. If you succeed, <em>you</em> have a recipe worth adding.</li>
   </ol>

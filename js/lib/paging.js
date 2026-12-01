@@ -6,12 +6,17 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  const ALGOS = { FIFO: "FIFO", LRU: "LRU", OPT: "Optimal (OPT)", CLOCK: "Clock (second chance)" };
+  const ALGOS = { FIFO: "FIFO", LRU: "LRU", OPT: "Optimal (OPT)", CLOCK: "Clock (second chance)", LFU: "LFU (least frequently used)", MFU: "MFU (most frequently used)" };
 
-  /** Returns {faults, steps:[{ref, frames, fault, evicted, slot, hand, refbits}]} */
+  /**
+   * Returns {faults, steps:[{ref, frames, fault, evicted, slot, hand, refbits, counts}]}.
+   * LFU and MFU count the references to each page since it was last loaded (the count starts again after eviction), and break a tie
+   * by evicting the page that was loaded first.
+   */
   function replacePages(refs, nFrames, algo) {
     const frames = Array(nFrames).fill(null);
     const refbit = Array(nFrames).fill(0);
+    const count = Array(nFrames).fill(0), loaded = Array(nFrames).fill(0);
     const lastUse = new Map();
     let fifo = 0, hand = 0, faults = 0;
     const steps = [];
@@ -19,6 +24,7 @@
       let slot = frames.indexOf(r), fault = false, evicted = null;
       if (slot >= 0) {
         if (algo === "CLOCK") refbit[slot] = 1;
+        count[slot]++;
       } else {
         fault = true; faults++;
         const empty = frames.indexOf(null);
@@ -37,16 +43,21 @@
             if (next < 0) next = Infinity;
             if (next > far) { far = next; slot = s; }
           });
+        } else if (algo === "LFU" || algo === "MFU") {
+          const better = algo === "LFU" ? (a, b) => a < b : (a, b) => a > b;
+          slot = 0;
+          frames.forEach((f, s) => { if (better(count[s], count[slot]) || (count[s] === count[slot] && loaded[s] < loaded[slot])) slot = s; });
         } else { // CLOCK
           while (refbit[hand]) { refbit[hand] = 0; hand = (hand + 1) % nFrames; }
           slot = hand; hand = (hand + 1) % nFrames;
         }
         evicted = frames[slot];
         frames[slot] = r;
+        count[slot] = 1; loaded[slot] = i;
         if (algo === "CLOCK") refbit[slot] = 1;
       }
       lastUse.set(r, i);
-      steps.push({ ref: r, frames: frames.slice(), fault, evicted, slot, hand, refbits: refbit.slice() });
+      steps.push({ ref: r, frames: frames.slice(), fault, evicted, slot, hand, refbits: refbit.slice(), counts: count.slice() });
     });
     return { faults, steps };
   }

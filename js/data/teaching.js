@@ -87,6 +87,19 @@ window.OSData.teaching = {
     demos: [{ title: "Beat the clairvoyant", steps: ["Run FIFO, LRU and optimal on one reference string.", "Ask how many faults each had and why optimal cannot be built.", "Use the effective-access-time simulator to show how little fault rate is tolerable."], to: { id: "page-replacement-algorithms" } }],
     listen: ["Optimal sets the lower bound; LRU is usually close, FIFO often is not. Students should note that optimal needs the future.", "LRU is a stack algorithm: the pages in memory with n frames are always a subset of those with n+1.", "Too many processes for the memory, so each lacks its working set and the system spends its time paging."]
   },
+  "kernel-memory": {
+    misconceptions: [
+      ["Giving every process the same number of frames is fair.", "It wastes frames on small processes and starves large ones; proportional allocation matches frames to need."],
+      ["The kernel allocates its memory like any process, a page at a time through page tables.", "Much kernel memory is never paged, and devices may need physically contiguous buffers, so the kernel uses its own allocators."],
+      ["The buddy system has no fragmentation because blocks always merge.", "Rounding up wastes space inside blocks, and free blocks that are not buddies can never merge, so a large request can fail with plenty of memory free."],
+      ["Page-fault-frequency control finds exactly the right number of frames.", "It only reacts to faults, so it must take a frame too many to notice the edge, and then give it back."]
+    ],
+    demos: [
+      { title: "Free memory that cannot be used", steps: ["In the buddy simulator choose the preset “Free memory that cannot be used”.", "Point out that 128 KB is free but the 100 KB request is refused.", "Ask which two blocks would have to merge, and why they never can."], to: { id: "buddy" } },
+      { title: "A controller that learns from faults", steps: ["In the page-fault-frequency simulator use the first pattern.", "Follow the frames through the three phases and find the window where it overshoots.", "Narrow the band and ask what changes, and what it costs."], to: { id: "pff" } }
+    ],
+    listen: ["Rounding to a power of two wastes space inside blocks; buddies that are not both free never merge; the trade-off is speed of splitting and merging.", "Proportional allocation by size, and a priority weight for what matters; the hardware floor; what happens when the floors do not fit.", "Global replacement shares memory well but couples processes; local replacement is predictable but may waste frames."]
+  },
   "disk-io": {
     misconceptions: [
       ["Disk scheduling matters equally for every storage device.", "It matters for spinning disks where seek time dominates. On SSDs there is no head to move, so other costs matter."],

@@ -198,5 +198,14 @@ window.OSData.glossary = [
   ["Write-ahead logging","File systems","Recording an intended change in a log, and making the log durable, before changing the data in place. After a crash the log is replayed or discarded, so the data is never left half-updated."],
   ["Commit record","File systems","The final write that makes a logged transaction official. A crash before it means the transaction never happened; a crash after it means recovery completes it."],
   ["Checksum","File systems","A small value computed from data and stored with it, so that corruption (bit rot, a torn write) can be detected when the data is read back."],
-  ["Zombie process", "Processes", "A terminated process that still has a process-table entry because its parent has not collected its exit status."]
+  ["Zombie process", "Processes", "A terminated process that still has a process-table entry because its parent has not collected its exit status."],
+  ["Proportional allocation","Virtual memory","Dividing the frames among processes in proportion to their sizes: a process of size s gets about s / S of the m frames, where S is the total size of all processes."],
+  ["Local replacement","Virtual memory","Page replacement in which a faulting process may evict only its own pages, so its number of frames stays fixed."],
+  ["Global replacement","Virtual memory","Page replacement in which a faulting process may take a frame from any process, so busy processes grow and idle ones shrink."],
+  ["Page-fault frequency (PFF)","Virtual memory","Controlling a process's frames by its fault rate: above an upper bound it gets more frames, below a lower bound some are taken back."],
+  ["Buddy system","Memory","An allocator that hands out power-of-two blocks, splitting a larger block in half until one fits and merging a freed block with its free buddy."],
+  ["Slab allocation","Memory","Keeping a cache of slots of exactly one object size, carved out of a few pages, so small kernel objects are allocated quickly and with little waste."],
+  ["Enhanced second-chance algorithm","Virtual memory","A clock algorithm that uses both the reference bit and the dirty bit, preferring to evict pages that are neither recently used nor modified."],
+  ["LFU","Virtual memory","Least frequently used: replace the page with the fewest references since it was loaded."],
+  ["MFU","Virtual memory","Most frequently used: replace the page with the most references since it was loaded, betting that it has finished its work."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

@@ -1,4 +1,4 @@
-/* Module 17: file allocation methods and inode capacity */
+/* Module 18: file allocation methods and inode capacity */
 (function () {
   "use strict";
   const { h, panel, select, slider, svg } = OSUI;

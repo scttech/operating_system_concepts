@@ -221,7 +221,7 @@ window.OSData.quizzes = [
     ["3", "4", "5", "2"], 1,
     "Faults on 1, 2, 3 (cold), a hit on 1, then 4 faults and evicts 2, the least recently used. That makes 4 faults."],
 
-  // ---- Module 16: Disk & I/O ----
+  // ---- Module 17: Disk & I/O ----
   ["disk-io", "What does seek time measure on a hard disk?",
     ["Time for the platter to rotate to the sector", "Time to move the read/write head to the correct cylinder", "Time to transfer the data", "Time to boot"], 1,
     "Total access time = seek + rotational latency + transfer time. Seek usually dominates."],
@@ -244,7 +244,7 @@ window.OSData.quizzes = [
     ["SSDs are always faster than RAM", "SSDs have no moving heads, so there is no seek time", "SSDs do not have queues", "SSDs ignore I/O requests"], 1,
     "SSD schedulers focus instead on parallelism, wear leveling and write amplification."],
 
-  // ---- Module 17: File systems ----
+  // ---- Module 18: File systems ----
   ["file-systems", "What is a main weakness of contiguous file allocation?",
     ["Slow sequential reads", "External fragmentation and difficulty growing files", "Large metadata", "No random access"], 1,
     "Contiguous allocation has excellent read performance but needs a large enough free extent, and files cannot easily grow."],
@@ -264,7 +264,7 @@ window.OSData.quizzes = [
     ["Slow disks", "Inconsistent metadata after a crash or power loss", "Fragmentation", "File encryption"], 1,
     "Changes are first written to a log, so recovery can replay or discard incomplete operations quickly instead of scanning everything."],
 
-  // ---- Module 19: The OS landscape ----
+  // ---- Module 20: The OS landscape ----
   ["os-landscape", "Why must a mobile app be ready to save its state whenever it moves to the background?",
     ["Mobile CPUs cannot run two programs at once", "The OS may terminate background apps to reclaim memory or battery, without warning", "Apps are not allowed to use files", "The kernel deletes the app's code when it is paused"], 1,
     "Android and iOS control the app lifecycle. Under memory pressure they end background processes (Android's low-memory killer, iOS's jetsam) rather than paging to flash storage."],
@@ -367,5 +367,14 @@ window.OSData.quizzes = [
   ["storage-reliability", "Why does a flash drive write more data than the computer asked it to?",["The computer sends everything twice","It cannot overwrite in place and must erase whole blocks, so garbage collection copies still-valid pages","Writes are always doubled for safety","The flash is slow"],1,"A page can only be written after its block is erased, and a block holds many pages. Moving valid pages out of a block before erasing it is extra writing."],
   ["storage-reliability", "What happens to write amplification as an SSD fills up, if writes are random?",["It falls","It rises, because blocks have more valid pages that must be copied","It stays exactly 1","It becomes zero"],1,"With less spare space, garbage collection finds blocks that are still mostly valid, so each erase costs more copying."],
   ["storage-reliability", "What does the TRIM command tell an SSD?",["To erase everything","Which blocks no longer hold data, so garbage collection need not copy them","To slow down","To mirror its data"],1,"Deleted file data otherwise looks valid to the drive. TRIM turns that space back into spare space, lowering write amplification."],
-  ["storage-reliability", "What is the purpose of the commit record in a journaling file system?",["To compress the log","To make a logged update official in a single write, so the update is either replayed completely or ignored","To delete old files","To count free blocks"],1,"A crash before the commit record means no change happened; after it, recovery finishes the change. The disk never stays half-updated."]
+  ["storage-reliability", "What is the purpose of the commit record in a journaling file system?",["To compress the log","To make a logged update official in a single write, so the update is either replayed completely or ignored","To delete old files","To count free blocks"],1,"A crash before the commit record means no change happened; after it, recovery finishes the change. The disk never stays half-updated."],
+  ["kernel-memory","Why does every process need some minimum number of frames, whatever the allocation rule?",["To keep the scheduler fair","So that a single instruction, which may touch several pages, can complete without faulting forever","Because the disk needs them","To store the page table"],1,"An instruction can touch its own page and the pages of its operands. If they cannot all be in memory at once, the instruction faults, restarts and faults again. The processor's design sets this floor."],
+  ["kernel-memory","With 62 free frames, process P1 has 10 pages and P2 has 127. Under proportional allocation, about how many frames does P1 get?",["31","About 4 or 5","10","57"],1,"Its share is 10 / 137 of 62, about 4.5. P2 gets about 57.5. Equal allocation would give each 31, wasting frames on the small process."],
+  ["kernel-memory","What is the main drawback of global page replacement?",["It uses memory less efficiently than local replacement","A process's fault rate depends on what other processes do, so its performance is less predictable","It needs special hardware","It cannot be used with LRU"],1,"Global replacement lets a busy process take frames from others, which usually improves throughput, but one process can no longer control its own paging. Local replacement is predictable but may leave frames idle."],
+  ["kernel-memory","A process's page-fault rate rises above the upper bound of its allowed band. What does page-fault-frequency control do?",["Takes a frame away","Gives it another frame, or suspends a process if none is free","Switches to FIFO","Nothing until it crashes"],1,"A high fault rate means the process needs more frames. If no frame is free, suspending some process is better than letting everyone thrash. A rate below the lower bound means frames can be taken back."],
+  ["kernel-memory","In a buddy allocator with 256 KB, a 21 KB request arrives when the whole memory is free. Which block does it get?",["21 KB","32 KB, after splitting 256 into 128, 128 into 64 and 64 into 32","64 KB","256 KB"],1,"The request is rounded up to the next power of two, 32 KB, and larger blocks are halved until a 32 KB block exists. The 11 KB the request does not use is internal fragmentation."],
+  ["kernel-memory","How does a buddy allocator find the buddy of a block of size s at address a?",["It searches the whole memory","It computes a XOR s, flipping the one address bit the split decided","It keeps a pointer in the block","It asks the page table"],1,"The two halves of a split differ only in the bit worth s. Flipping that bit gives the other half's address, so finding a buddy to merge with takes one operation."],
+  ["kernel-memory","Why does a kernel keep slab caches instead of rounding every small object up to a power of two?",["Slabs are larger","Each cache holds slots of exactly one object size, so little space is wasted and a freed slot is reused at once for the same kind of object","Slab memory is never freed","Slabs avoid the need for a buddy allocator"],1,"A 192-byte object would waste 64 bytes in a 256-byte block. A slab of 192-byte slots wastes only the gap at the end of each slab, and allocation is just taking a free slot. The slabs themselves come from the buddy allocator."],
+  ["kernel-memory","Why can't most kernel memory simply be paged like a process's memory?",["Kernel memory is too small","Code that handles page faults cannot wait for a page, and devices doing DMA need physically contiguous buffers","Paging is too fast","The kernel has no page tables"],1,"The kernel must be able to run while servicing a fault, and devices often bypass the processor's page tables. So much kernel memory is resident and allocated in physically contiguous runs."],
+  ["virtual-memory","The enhanced second-chance algorithm looks at a page's reference bit and dirty bit. Which class of page is the best to evict?",["Recently used and modified (1, 1)","Recently used and clean (1, 0)","Not recently used but modified (0, 1)","Not recently used and clean (0, 0)"],3,"A page that has not been used recently is unlikely to be needed soon, and a clean page needs no write to disk before its frame is reused. (1, 1) is the worst choice on both counts."]
 ].map(([mod, q, choices, answer, explain]) => ({ mod, q, choices, answer, explain }));

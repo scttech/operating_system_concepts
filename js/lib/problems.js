@@ -9,7 +9,7 @@
  */
 (function (root, factory) {
   const deps = typeof module === "object" && module.exports
-    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
+    ? ["scheduling", "paging", "disk", "banker", "memory", "misc", "crypto", "kmem"].reduce((a, n) => Object.assign(a, require(`./${n}.js`)), {})
     : root.OSLib;
   const api = factory(deps);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -369,7 +369,52 @@
     }
   };
 
-  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa };
+  // ---------- 12. Buddy system ----------
+  const buddy = {
+    title: "Buddy system", module: "kernel-memory",
+    random(rng, level) {
+      const total = pick(rng, [256, 512, 1024]);
+      if (level === 1) return { variant: "one", total, sizes: [rint(rng, 5, Math.min(300, total / 2))] };
+      return { variant: "largest", total, sizes: Array.from({ length: rint(rng, 3, 4) }, () => rint(rng, 5, total / 4)) };
+    },
+    build({ variant, total, sizes }) {
+      const ops = sizes.map((size, i) => ({ op: "alloc", name: "ABCDEFG"[i], size }));
+      const r = L.buddyRun(total, 8, ops);
+      if (variant === "one") {
+        const req = sizes[0], block = L.buddyBlockSize(req, 8), waste = block - req;
+        return { title: "Buddy block and waste", answerType: "number", answer: waste, answerText: String(waste), tolerance: 0, unit: "KB",
+          prompt: `<p>A buddy allocator manages <b>${total} KB</b>, all free, with a smallest block of 8 KB. A request for <b>${req} KB</b> arrives. How many KB of the block it receives are <b>wasted</b> (internal fragmentation)?</p>`,
+          steps: [`Round up to a power of two: the smallest power of two that is at least ${req} is <b>${block} KB</b>.`,
+            r.steps[0].splits.length ? `Split ${r.steps[0].splits.join(" → ")} by halving until a ${block} KB block exists.` : `A free ${block} KB block already exists, so nothing is split.`,
+            `Wasted inside the block: ${block} − ${req} = <b>${waste} KB</b>.`],
+          hint: "Find the next power of two that is at least the request; the difference is wasted." };
+      }
+      const largest = L.buddyStats(r.blocks).largestFree;
+      return { title: "Buddy system after several requests", answerType: "number", answer: largest, answerText: String(largest), tolerance: 0, unit: "KB",
+        prompt: `<p>A buddy allocator manages <b>${total} KB</b>, all free, with a smallest block of 8 KB. These requests arrive in order: <b>${sizes.map((s) => s + " KB").join(", ")}</b>. Each takes the smallest free block that fits (the lowest address among equals), splitting as needed. Afterwards, what is the size of the <b>largest free block</b>?</p>`,
+        steps: [...r.steps.map((s) => s.text), `Free blocks afterwards: ${r.blocks.filter((b) => b.free).map((b) => `${b.size} KB at ${b.start}`).join(", ") || "none"}.`, `The largest is <b>${largest} KB</b>.`],
+        hint: "Round each request up to a power of two, and split the smallest free block that is big enough, keeping the lower half." };
+    }
+  };
+
+  // ---------- 13. Frame allocation ----------
+  const frames = {
+    title: "Frame allocation", module: "kernel-memory",
+    random(rng, level) {
+      const n = level === 1 ? 2 : 3;
+      return { m: rint(rng, 30, 120), sizes: Array.from({ length: n }, () => rint(rng, 8, 160)), ask: rint(rng, 0, n - 1) };
+    },
+    build({ m, sizes, ask }) {
+      const S = sizes.reduce((a, b) => a + b, 0), exact = (sizes[ask] / S) * m, ans = Math.floor(exact);
+      const name = (i) => `P${i + 1}`;
+      return { title: "Proportional frame allocation", answerType: "number", answer: ans, answerText: String(ans), tolerance: 0, unit: "frames",
+        prompt: `<p>There are <b>${m} frames</b> to share among processes of sizes ${sizes.map((s, i) => `${name(i)} = <b>${s}</b> pages`).join(", ")}. Under <b>proportional allocation</b>, how many frames does <b>${name(ask)}</b> get, rounding its share down to a whole frame?</p>`,
+        steps: [`Total size S = ${sizes.join(" + ")} = ${S} pages.`, `${name(ask)}'s share = s / S × m = ${sizes[ask]} / ${S} × ${m} = ${fmt(exact)}.`, `Rounded down: <b>${ans} frames</b>. (The few frames left over after rounding every share down usually go to the processes with the largest fractions.)`],
+        hint: "Share = (process size ÷ total size) × number of frames." };
+    }
+  };
+
+  const KINDS = { scheduling, pagerepl, disk, paging, eat, banker, memalloc, inode, amdahl, perms, rsa, buddy, frames };
   const kindList = Object.entries(KINDS).map(([id, k]) => ({ id, title: k.title, module: k.module }));
 
   const isKind = (k) => Object.prototype.hasOwnProperty.call(KINDS, k);   // own properties only: "constructor" and "__proto__" are not problem kinds

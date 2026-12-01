@@ -57,8 +57,11 @@ window.OSData.modules = [
     summary: "Contiguous allocation, fragmentation, paging and address translation.",
     tags: ["paging", "fragmentation", "MMU"] },
   { id: "virtual-memory", title: "Virtual Memory",
-    summary: "Demand paging, page replacement (FIFO, LRU, OPT, Clock), Belady's anomaly, and EAT.",
+    summary: "Demand paging, page replacement (FIFO, LRU, OPT, Clock, LFU and MFU), Belady's anomaly, and EAT.",
     tags: ["page fault", "LRU", "TLB"] },
+  { id: "kernel-memory", title: "Kernel Memory & Frame Allocation",
+    summary: "How frames are shared among processes (equal, proportional, global or local, page-fault frequency) and how the kernel allocates its own memory with the buddy system and slab caches.",
+    tags: ["buddy system", "slab", "frame allocation"] },
   { id: "disk-io", title: "Disk Scheduling & I/O",
     summary: "I/O devices, disk geometry and scheduling: FCFS, SSTF, SCAN, C-SCAN, LOOK.",
     tags: ["seek", "SCAN", "DMA"] },
@@ -82,7 +85,7 @@ window.OSData.parts = [
   { id: "foundations", title: "Foundations", blurb: "What an operating system is, how it protects itself and its network traffic, and how a machine starts.", modules: ["fundamentals", "security", "security-depth", "crypto", "boot"] },
   { id: "processes", title: "Processes and the CPU", blurb: "Programs in execution, how the CPU is shared among them, and how to use several cores.", modules: ["processes", "scheduling", "threads", "advanced-scheduling"] },
   { id: "concurrency", title: "Concurrency", blurb: "What goes wrong when activities share data, and the tools that make it safe: locks, monitors, messages and deadlock handling.", modules: ["synchronization", "monitors", "deadlocks", "ipc"] },
-  { id: "memory", title: "Memory and storage", blurb: "From addresses to pages, to disks and file systems.", modules: ["memory", "virtual-memory", "disk-io", "file-systems", "storage-reliability"] },
+  { id: "memory", title: "Memory and storage", blurb: "From addresses to pages, how memory is shared out and how the kernel allocates its own, to disks and file systems.", modules: ["memory", "virtual-memory", "kernel-memory", "disk-io", "file-systems", "storage-reliability"] },
   { id: "modern", title: "Modern systems", blurb: "Operating systems beyond the desktop, and virtualization and containers.", modules: ["os-landscape", "virtualization"] }
 ];
 /** Module ids in reading order (part by part). */

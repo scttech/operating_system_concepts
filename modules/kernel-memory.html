@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 16: Kernel Memory and Frame Allocation — OS Concepts</title>
+<meta name="description" content="How frames are shared among processes (equal, proportional, global or local, page-fault frequency) and how the kernel allocates its own memory with the buddy system and slab caches.">
+<!-- social:start -->
+<link rel="canonical" href="https://scttech.github.io/operating_system_concepts/modules/kernel-memory.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Operating System Concepts">
+<meta property="og:title" content="Module 16: Kernel Memory and Frame Allocation — OS Concepts">
+<meta property="og:description" content="How frames are shared among processes (equal, proportional, global or local, page-fault frequency) and how the kernel allocates its own memory with the buddy system and slab caches.">
+<meta property="og:url" content="https://scttech.github.io/operating_system_concepts/modules/kernel-memory.html">
+<meta property="og:image" content="https://scttech.github.io/operating_system_concepts/images/logo-hero.jpg">
+<meta property="og:image:width" content="1000">
+<meta property="og:image:height" content="563">
+<meta property="og:image:alt" content="Operating System Concepts: Learn, Practice, Explore">
+<meta name="twitter:card" content="summary_large_image">
+<!-- social:end -->
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+</head>
+<body data-root="../" data-module="kernel-memory">
+<main>
+  <p class="eyebrow">Module 16</p>
+  <h1>Kernel Memory &amp; Frame Allocation</h1>
+  <p class="lead"><a href="virtual-memory.html">Module 15</a> chose <em>which page</em> to evict. Two allocation questions sit around that choice. <em>How many frames should each process get</em>, when every process wants more? And <em>how does the kernel allocate memory for itself</em>, for its own tables and buffers, where paging tricks do not help? This module answers both.</p>
+
+  <div class="toc"><strong>On this page</strong>
+    <ul><li><a href="#frames">Sharing frames among processes</a></li><li><a href="#global-or-local">Global or local replacement</a></li><li><a href="#pff">Page-fault frequency</a></li><li><a href="#kernel">Why the kernel allocates differently</a></li><li><a href="#buddy">The buddy system</a></li><li><a href="#slab">Slab allocation</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
+
+  <h2 id="frames">Sharing frames among processes</h2>
+  <p>A machine has a fixed number of frames, and the operating system must decide how many each process may hold. There is a hard floor: every process needs enough frames for a <b>single instruction</b> to finish. An instruction may touch the page it is on, and the pages of its operands, and if one of those pages is missing the instruction faults and restarts. With too few frames, it can never complete. The floor is set by the processor's design, typically a handful of frames.</p>
+  <p>Above the floor, there are three common rules:</p>
+  <ul>
+    <li><b>Equal allocation:</b> with m frames and n processes, each gets m / n. Simple, but a small editor gets as much as a large database.</li>
+    <li><dfn data-term="Proportional allocation">Proportional allocation</dfn>: each process gets frames in proportion to its size. If process i has size s<sub>i</sub> and the sizes add up to S, it gets about (s<sub>i</sub> / S) × m frames. With 62 frames, a 10-page process and a 127-page process get about 4.5 and 57.5.</li>
+    <li><b>Priority allocation:</b> the same idea, but weighted by priority as well as size, so important work keeps more of its pages.</li>
+  </ul>
+  <div data-sim="frameshare"></div>
+  <div class="callout"><p><b>Try it:</b> with the defaults, compare the Editor's frames under equal and proportional allocation. Then raise the minimum to 5 and lower the frames until the error appears: below the floor, the processes cannot all run at once, and the system must suspend one.</p></div>
+
+  <h2 id="global-or-local">Global or local replacement</h2>
+  <p>When a process faults and no frame is free, whose page is replaced? With <dfn data-term="Local replacement">local replacement</dfn>, a process may only evict its <em>own</em> pages, so its number of frames stays fixed and its performance depends only on its own behaviour. With <dfn data-term="Global replacement">global replacement</dfn>, it may take a frame from <em>any</em> process, so busy processes grow and idle ones shrink.</p>
+  <p>Global replacement usually uses memory better, which is why most general-purpose systems, Linux and Windows among them, use it. Its cost is fairness: one process's page faults now depend on what everyone else is doing. Systems claw some predictability back with limits per group of processes, such as the memory limits in control groups (<a href="virtualization.html">Module 21</a>).</p>
+
+  <h2 id="pff">Page-fault frequency</h2>
+  <p>The <a href="virtual-memory.html#thrashing-and-the-working-set">working-set model</a> tries to measure what a process needs. <dfn data-term="Page-fault frequency (PFF)">Page-fault frequency</dfn> control is a simpler, more direct approach: watch the symptom. Each process gets an acceptable band of fault rates. If its rate rises above the band, it clearly needs more frames, so it gets one. If the rate falls below the band, it has more than it needs, so one is taken back for someone else. If there are no free frames to give, a process is suspended rather than letting everyone <a href="virtual-memory.html#thrashing-and-the-working-set">thrash</a>.</p>
+  <div data-sim="pff"></div>
+  <div class="callout"><p><b>Try it:</b> with the first pattern, watch the frames climb to five during the loop, then fall back during the one-page phase. In the last phase, a three-page loop, the controller takes one frame too many, sees the fault rate jump, and gives it back: it learns only from faults, so it has to overshoot to find the edge. Narrow the band (move the bounds together) and the decisions change more often; widen it and the process keeps frames it no longer needs for longer.</p></div>
+
+  <h2 id="kernel">Why the kernel allocates differently</h2>
+  <p>Processes get memory one page at a time, through page tables, and the pages need not be next to each other in physical memory. The kernel's own memory is different:</p>
+  <ul>
+    <li>Much of it is <b>never paged out</b>: the code that handles a page fault cannot itself be waiting for a page.</li>
+    <li>Devices that use DMA (<a href="disk-io.html">Module 17</a>) often need a buffer that is <b>physically contiguous</b>, because they do not go through the processor's page tables.</li>
+    <li>Most kernel allocations are <b>small and frequent</b>: a few hundred bytes for a process descriptor, an open-file record, a network packet header. Giving each one a whole 4 KB page would waste most of it.</li>
+  </ul>
+  <p>So kernels use two allocators in layers: one that hands out runs of whole pages, and one on top that carves pages into small objects.</p>
+
+  <h2 id="buddy">The buddy system</h2>
+  <p>The <dfn data-term="Buddy system">buddy system</dfn> manages memory in blocks whose sizes are powers of two. A request is rounded up to the next power of two. If no free block of that size exists, a larger one is <b>split in half</b>, and the halves split again, until one is the right size. The two halves of a split are <b>buddies</b>. When a block is freed, the allocator checks its buddy; if that is free too, the two <b>merge</b> into the larger block, which may in turn merge with its own buddy.</p>
+  <p>Finding a buddy is cheap. A block of size s starting at address a has its buddy at a XOR s: flip the one address bit that the split decided. That speed, and the fact that merging is automatic, is why Linux uses a buddy allocator for physical pages (you can see its free lists, by size, in <code>/proc/buddyinfo</code>). The price is <dfn data-term="Internal fragmentation">internal fragmentation</dfn>: a 33 KB request takes a 64 KB block and wastes 31 KB of it.</p>
+  <div data-sim="buddy"></div>
+  <div class="callout"><p><b>Try it:</b> choose “Free memory that cannot be used”. After two of the four 64 KB blocks are freed, 128 KB is free, but a 100 KB request is refused: the two free blocks are not buddies, so they can never merge. That is external fragmentation, and it is why the Linux kernel also has a background task that moves pages around to rebuild large free blocks.</p></div>
+
+  <h3>Try it: a buddy allocator in code</h3>
+  <div class="code-tabs" aria-label="Buddy allocator example language">
+    <div class="lang-note" data-lang="c"><p><b>Why C is a good fit here:</b> a real buddy allocator lives inside a kernel written in C, and keeps exactly this kind of table: start, size and owner for each block. Comment (3) is the trick that makes it fast: the buddy's address is one exclusive-or away. A kernel keeps one free list per block size, so it never has to scan every block as this small version does.</p></div>
+    <pre class="code" data-src="examples/buddy_alloc.c"><code>/* A buddy allocator for 256 KB of memory: requests are rounded up to a power of two, blocks split in half to fit, and a freed block
+ * merges with its buddy whenever the buddy is free too. Runs anywhere. */
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#define TOTAL 256
+#define MIN 8
+#define MAXB 64
+
+struct block { int start, size, request; char owner; };   /* owner 0 = free */
+static struct block blocks[MAXB];
+static int nblocks;
+
+static int block_size(int request) {
+    int size = MIN;
+    while (size &lt; request) size *= 2;                      /* (1) the smallest power of two that holds the request */
+    return size;
+}
+
+static void alloc(char name, int request, char *line, size_t cap) {
+    int want = block_size(request), best = -1, splits[16], ns = 0;
+    for (int i = 0; i &lt; nblocks; i++)
+        if (!blocks[i].owner &amp;&amp; blocks[i].size &gt;= want &amp;&amp;
+            (best &lt; 0 || blocks[i].size &lt; blocks[best].size || (blocks[i].size == blocks[best].size &amp;&amp; blocks[i].start &lt; blocks[best].start))) best = i;
+    if (best &lt; 0) { snprintf(line, cap, "alloc %c %d KB -&gt; refused: no free block of %d KB", name, request, want); return; }
+    while (blocks[best].size &gt; want) {                     /* (2) split: keep the lower half, the upper half becomes its free buddy */
+        int half = blocks[best].size / 2;
+        splits[ns++] = blocks[best].size;
+        blocks[nblocks++] = (struct block){ blocks[best].start + half, half, 0, 0 };
+        blocks[best].size = half;
+    }
+    blocks[best].owner = name; blocks[best].request = request;
+    int n = snprintf(line, cap, "alloc %c %d KB -&gt; %d KB block at %d", name, request, want, blocks[best].start);
+    for (int i = 0; i &lt; ns; i++) n += snprintf(line + n, cap - (size_t)n, "%s%d", i ? ", " : " (split ", splits[i]);
+    if (ns) snprintf(line + n, cap - (size_t)n, ")");
+}
+
+static void release(char name, char *line, size_t cap) {
+    int b = 0, merged[16], nm = 0;
+    while (blocks[b].owner != name) b++;
+    blocks[b].owner = 0; blocks[b].request = 0;
+    while (blocks[b].size &lt; TOTAL) {
+        int buddy_start = blocks[b].start ^ blocks[b].size, k = -1;   /* (3) a block's buddy is found by flipping one bit of its address */
+        for (int i = 0; i &lt; nblocks; i++) if (blocks[i].start == buddy_start &amp;&amp; blocks[i].size == blocks[b].size &amp;&amp; !blocks[i].owner) k = i;
+        if (k &lt; 0) break;
+        if (blocks[k].start &lt; blocks[b].start) blocks[b].start = blocks[k].start;
+        blocks[b].size *= 2;                               /* (4) merge the two halves back into the block they came from */
+        merged[nm++] = blocks[b].size;
+        blocks[k] = blocks[--nblocks];                     /* remove the buddy */
+        if (b == nblocks) b = k;                           /* our block was the one moved into the gap */
+    }
+    int n = snprintf(line, cap, "free %c -&gt; ", name);
+    if (!nm) { snprintf(line + n, cap - (size_t)n, "buddy in use, no merge"); return; }
+    for (int i = 0; i &lt; nm; i++) n += snprintf(line + n, cap - (size_t)n, "%s%d", i ? ", " : "merged into ", merged[i]);
+}
+
+static void memory(char *out, size_t cap) {
+    int n = 0, at = 0;
+    while (at &lt; TOTAL) {                                   /* walk the blocks in address order */
+        int i = 0;
+        while (blocks[i].start != at) i++;
+        if (blocks[i].owner) n += snprintf(out + n, cap - (size_t)n, "[%c:%d]", blocks[i].owner, blocks[i].size);
+        else n += snprintf(out + n, cap - (size_t)n, "[%d]", blocks[i].size);
+        at += blocks[i].size;
+    }
+}
+
+int main(void) {
+    struct { char name; int request; } ops[] = { {'A', 21}, {'B', 30}, {'C', 60}, {'A', 0}, {'D', 100}, {'B', 0}, {'C', 0}, {'E', 100}, {'D', 0}, {'E', 0} };
+    char line[128], mem[256];
+    blocks[0] = (struct block){ 0, TOTAL, 0, 0 }; nblocks = 1;
+    for (size_t i = 0; i &lt; sizeof ops / sizeof ops[0]; i++) {
+        if (ops[i].request) alloc(ops[i].name, ops[i].request, line, sizeof line);
+        else release(ops[i].name, line, sizeof line);
+        memory(mem, sizeof mem);
+        printf("%-54s %s\n", line, mem);
+    }
+    return 0;
+}</code></pre>
+    <div class="lang-note" data-lang="python"><p><b>The Python version is shorter</b> because lists and <code>sorted</code> do the bookkeeping. It is a simulation: Python manages its own memory, and nothing here touches real addresses. The output matches the C version line for line.</p></div>
+    <pre class="code" data-src="examples/buddy_alloc.py"><code>"""A buddy allocator for 256 KB of memory: requests are rounded up to a power of two, blocks split in half to fit, and a freed block
+merges with its buddy whenever the buddy is free too."""
+
+TOTAL, MIN = 256, 8
+blocks = [[0, TOTAL, None, 0]]                           # [start, size, owner or None, size requested]
+
+
+def block_size(request):
+    size = MIN
+    while size &lt; request:                                # (1) the smallest power of two that holds the request
+        size *= 2
+    return size
+
+
+def alloc(name, request):
+    want = block_size(request)
+    free = sorted((b for b in blocks if b[2] is None and b[1] &gt;= want), key=lambda b: (b[1], b[0]))
+    if not free:
+        return f"alloc {name} {request} KB -&gt; refused: no free block of {want} KB"
+    b, splits = free[0], []
+    while b[1] &gt; want:                                   # (2) split: keep the lower half, the upper half becomes its free buddy
+        splits.append(b[1])
+        half = b[1] // 2
+        blocks.append([b[0] + half, half, None, 0])
+        b[1] = half
+    b[2], b[3] = name, request
+    note = f" (split {', '.join(map(str, splits))})" if splits else ""
+    return f"alloc {name} {request} KB -&gt; {want} KB block at {b[0]}{note}"
+
+
+def free(name):
+    b = next(x for x in blocks if x[2] == name)
+    b[2], b[3] = None, 0
+    merged = []
+    while b[1] &lt; TOTAL:
+        buddy_start = b[0] ^ b[1]                        # (3) a block's buddy is found by flipping one bit of its address
+        buddy = next((x for x in blocks if x[0] == buddy_start and x[1] == b[1] and x[2] is None), None)
+        if buddy is None:
+            break
+        blocks.remove(buddy)
+        b[0], b[1] = min(b[0], buddy[0]), b[1] * 2       # (4) merge the two halves back into the block they came from
+        merged.append(b[1])
+    return f"free {name} -&gt; " + (f"merged into {', '.join(map(str, merged))}" if merged else "buddy in use, no merge")
+
+
+def memory():
+    return "".join(f"[{b[1]}]" if b[2] is None else f"[{b[2]}:{b[1]}]" for b in sorted(blocks))
+
+
+for op in [("A", 21), ("B", 30), ("C", 60), "A", ("D", 100), "B", "C", ("E", 100), "D", "E"]:
+    line = alloc(*op) if isinstance(op, tuple) else free(op)
+    print(f"{line:&lt;54} {memory()}")</code></pre>
+  </div>
+
+  <h2 id="slab">Slab allocation</h2>
+  <p>Rounding every small object up to a power of two would waste a great deal: a 192-byte structure would take 256 bytes. <dfn data-term="Slab allocation">Slab allocation</dfn> avoids that by keeping a <b>cache</b> for each kind of object. A cache owns one or more <b>slabs</b> (a page or a few pages, taken from the buddy allocator), each divided into slots of exactly the object's size. Allocating an object takes a free slot; freeing it returns the slot to the cache, ready for the next object of the same kind.</p>
+  <p>Each slab is <b>full</b>, <b>partly used</b> or <b>empty</b>. New objects come from partly used slabs first, and empty slabs can be handed back to the buddy allocator when memory runs short. Because a freed slot is reused for the same kind of object, its fields may already be set up, which saves initialisation work too. Linux's current version is called SLUB; <code>sudo slabtop</code> and <code>/proc/slabinfo</code> list its caches, with names such as <code>task_struct</code>, <code>dentry</code> and <code>inode_cache</code>.</p>
+  <div data-sim="slab"></div>
+
+  <details class="deeper">
+    <summary><span class="badge">Advanced</span>Going deeper: kernel memory in practice</summary>
+    <ul>
+      <li><b>Orders and zones.</b> Linux's buddy allocator counts sizes in <em>orders</em>: order 0 is one page, order 10 is 1,024 pages (4 MB). Memory is also divided into <em>zones</em> (memory a device can reach by DMA, normal memory) and, on large machines, by NUMA node, so an allocation can come from memory close to the processor that will use it.</li>
+      <li><b>Per-CPU caches.</b> Taking a lock for every allocation would make many processors queue up. Both allocators keep small per-CPU stocks of free pages and objects, so most allocations touch no shared lock at all.</li>
+      <li><b>kmalloc and vmalloc.</b> <code>kmalloc</code> returns physically contiguous memory from size-class slab caches (8, 16, 32 … bytes). <code>vmalloc</code> builds a large area from scattered pages joined through page tables: fine for big tables, not for DMA.</li>
+      <li><b>Compaction and huge pages.</b> To serve large requests and 2 MB huge pages after long uptime, the kernel moves movable pages together, much as the external fragmentation in the simulator would require.</li>
+      <li><b>Finding memory bugs.</b> Freeing an object and using it again (use-after-free) is a classic kernel bug and security hole. Debugging allocators fill freed objects with a pattern and check it; KASAN tracks every byte in a shadow map; and hardened kernels randomise which slot an object gets so attackers cannot predict layouts.</li>
+      <li><b>Memory pressure.</b> When free pages run low, the kernel shrinks slab caches it can rebuild (directory and inode caches), reclaims page-cache pages, swaps, and as a last resort kills a process (<a href="virtual-memory.html">Module 15</a>).</li>
+    </ul>
+  </details>
+
+  <h2 id="quiz">Check your understanding</h2>
+  <div data-quiz="kernel-memory"></div>
+</main>
+<script src="../js/vendor/d3.min.js"></script>
+<script src="../js/data/modules.js"></script>
+<script src="../js/data/glossary.js"></script>
+<script src="../js/data/study.js"></script>
+<script src="../js/data/quizzes.js"></script>
+<script src="../js/data/prompts.js"></script>
+<script src="../js/lib/guide.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/site.js"></script>
+<script src="../js/vendor/prism.min.js"></script>
+<script src="../js/code.js"></script>
+<script src="../js/lib/progress.js"></script>
+<script src="../js/progress.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/lib/kmem.js"></script>
+<script src="../js/lib/share.js"></script>
+<script src="../js/sims/kernel-memory.js"></script>
+</body>
+</html>

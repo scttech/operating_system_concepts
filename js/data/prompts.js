@@ -50,6 +50,11 @@ window.OSData.prompts = {
     { k: "try", text: "Find a case where adding a frame makes FIFO fault more. Then say what property LRU has that FIFO lacks.", to: { id: "compare" }, label: "Compare two policies" },
     { k: "write", text: "A machine becomes unusably slow when you open one more application. Explain what is likely happening using the words 'working set' and 'thrashing'.", to: { id: "thrashing-and-the-working-set" }, label: "Thrashing" }
   ],
+  "kernel-memory": [
+    { k: "try", text: "Run the fragmentation preset in the buddy simulator. Explain why the request is refused with 128 KB free, and suggest what the kernel could do about it.", to: { id: "buddy" }, label: "Buddy simulator" },
+    { k: "design", text: "You run a database, a web server and a nightly batch job on one machine. Which frame-allocation rule would you choose for each, and would you use global or local replacement?", to: { id: "frames" }, label: "Sharing frames" },
+    { k: "discuss", text: "Global replacement is the usual choice in general-purpose systems. When would you rather have local replacement, even at some cost in memory?", to: { id: "global-or-local" }, label: "Global or local replacement" }
+  ],
   "disk-io": [
     { k: "try", text: "Make a request queue with requests on both ends of the disk and compare FCFS, SSTF and SCAN. Which one would you not want to use under heavy load, and why?", to: { id: "disk-scheduling-algorithms" }, label: "Disk-scheduling simulator" },
     { k: "discuss", text: "Disk-scheduling algorithms were designed for spinning disks. Which of their ideas still matter for an SSD, and which no longer do?" },

@@ -23,13 +23,13 @@ window.OSData.paths = [
       { t: "read", to: { mod: "memory" }, label: "Module 14: memory", note: "Addresses, paging and the TLB." },
       { t: "read", to: { mod: "virtual-memory" }, label: "Module 15: virtual memory", note: "Pretending to have more memory than you do, and what it costs when you guess wrong." },
       { t: "practice", to: { page: "problems.html", hash: "topic=pagerepl" }, label: "Page-replacement problems", note: "Count faults by hand for FIFO, LRU and optimal." },
-      { t: "read", to: { mod: "disk-io" }, label: "Module 16: disk scheduling and I/O", note: "Why the order of disk requests matters on spinning disks, and what changes with flash." },
-      { t: "read", to: { mod: "file-systems" }, label: "Module 17: file systems", note: "How names become blocks: directories, inodes and links." },
+      { t: "read", to: { mod: "disk-io" }, label: "Module 17: disk scheduling and I/O", note: "Why the order of disk requests matters on spinning disks, and what changes with flash." },
+      { t: "read", to: { mod: "file-systems" }, label: "Module 18: file systems", note: "How names become blocks: directories, inodes and links." },
       { t: "review", to: { page: "exam.html" }, label: "Timed exam on the core modules so far", note: "Check where you stand before going deeper. Review every miss." },
       { t: "read", to: { mod: "monitors" }, label: "Module 11: monitors", note: "Going deeper: the safer way to write waiting code, and why a wait belongs in a while loop." },
       { t: "read", to: { mod: "advanced-scheduling" }, label: "Module 9: advanced scheduling", note: "What real schedulers do: feedback queues, deadlines and many cores." },
-      { t: "read", to: { mod: "virtualization" }, label: "Module 20: virtualization and containers", note: "How the same hardware is split into machines and into containers." },
-      { t: "read", to: { mod: "os-landscape" }, label: "Module 19: beyond Windows, macOS and Linux", note: "See how other designs made different choices." }
+      { t: "read", to: { mod: "virtualization" }, label: "Module 21: virtualization and containers", note: "How the same hardware is split into machines and into containers." },
+      { t: "read", to: { mod: "os-landscape" }, label: "Module 20: beyond Windows, macOS and Linux", note: "See how other designs made different choices." }
     ]
   },
   {
@@ -43,7 +43,7 @@ window.OSData.paths = [
       { t: "try", to: { mod: "processes", id: "creating-processes-fork-exec-wait" }, label: "fork tree", note: "Predict how many processes there will be before you press the button." },
       { t: "lab", to: { lab: 1 }, label: "Lab 1: processes", note: "Do it on a real machine." },
       { t: "read", to: { mod: "ipc" }, label: "Module 13: inter-process communication", note: "How two running programs exchange data." },
-      { t: "read", to: { mod: "virtualization" }, label: "Module 20: virtualization and containers", note: "What changes when the 'machine' is virtual." }
+      { t: "read", to: { mod: "virtualization" }, label: "Module 21: virtualization and containers", note: "What changes when the 'machine' is virtual." }
     ]
   },
   {
@@ -57,10 +57,13 @@ window.OSData.paths = [
       { t: "read", to: { mod: "virtual-memory" }, label: "Module 15: virtual memory", note: "Demand paging, replacement and thrashing." },
       { t: "try", to: { mod: "virtual-memory", id: "effective-access-time" }, label: "Effective access time", note: "Find how small the fault rate has to be before memory feels normal." },
       { t: "lab", to: { lab: 3 }, label: "Lab 3: system resources", note: "Read the same numbers from a real machine." },
-      { t: "read", to: { mod: "disk-io" }, label: "Module 16: disk scheduling and I/O", note: "Seek time, rotation and why requests are reordered." },
-      { t: "read", to: { mod: "file-systems" }, label: "Module 17: file systems", note: "Allocation, inodes, links and free space." },
+      { t: "read", to: { mod: "kernel-memory" }, label: "Module 16: kernel memory and frame allocation", note: "How frames are shared among processes, and how the kernel allocates memory for itself." },
+      { t: "try", to: { mod: "kernel-memory", id: "buddy" }, label: "Buddy allocator", note: "Watch blocks split and merge, and find memory that is free but cannot be used." },
+      { t: "practice", to: { page: "problems.html", hash: "topic=buddy" }, label: "Buddy-system problems", note: "Block sizes, internal fragmentation and the largest free block." },
+      { t: "read", to: { mod: "disk-io" }, label: "Module 17: disk scheduling and I/O", note: "Seek time, rotation and why requests are reordered." },
+      { t: "read", to: { mod: "file-systems" }, label: "Module 18: file systems", note: "Allocation, inodes, links and free space." },
       { t: "practice", to: { page: "problems.html", hash: "topic=inode" }, label: "Inode problems", note: "How large can a file be with these block and pointer sizes?" },
-      { t: "read", to: { mod: "storage-reliability" }, label: "Module 18: storage reliability", note: "RAID, flash wear and crash-safe updates." },
+      { t: "read", to: { mod: "storage-reliability" }, label: "Module 19: storage reliability", note: "RAID, flash wear and crash-safe updates." },
       { t: "try", to: { mod: "storage-reliability", id: "crash" }, label: "Journaling simulator", note: "Crash at every step and see what each design recovers." }
     ]
   },
@@ -97,7 +100,7 @@ window.OSData.paths = [
       { t: "practice", to: { page: "problems.html", hash: "topic=rsa" }, label: "RSA problems", note: "Make a small key pair by hand and encrypt a number." },
       { t: "read", to: { mod: "boot" }, label: "Module 5: the boot process", note: "Where trust has to start." },
       { t: "try", to: { mod: "boot", id: "secure" }, label: "Chain of trust", note: "Change one stage and see where the chain breaks." },
-      { t: "read", to: { mod: "virtualization" }, label: "Module 20: virtualization and containers", note: "What a container does and does not isolate." },
+      { t: "read", to: { mod: "virtualization" }, label: "Module 21: virtualization and containers", note: "What a container does and does not isolate." },
       { t: "practice", to: { page: "scenarios.html" }, label: "Scenario questions", note: "Apply what you have learned to situations." }
     ]
   },
@@ -111,7 +114,7 @@ window.OSData.paths = [
       { t: "read", to: { mod: "advanced-scheduling" }, label: "Module 9: advanced scheduling", note: "Feedback queues, deadlines and multicore balance." },
       { t: "read", to: { mod: "virtual-memory" }, label: "Module 15: virtual memory", note: "How the page-fault rate decides everything." },
       { t: "try", to: { mod: "virtual-memory", id: "compare" }, label: "Compare two page-replacement policies", note: "Watch the same reference string under two rules." },
-      { t: "read", to: { mod: "disk-io" }, label: "Module 16: disk scheduling", note: "Seek time dominates on spinning disks." },
+      { t: "read", to: { mod: "disk-io" }, label: "Module 17: disk scheduling", note: "Seek time dominates on spinning disks." },
       { t: "try", to: { mod: "storage-reliability", id: "ssd" }, label: "SSD write amplification", note: "See why a nearly full flash drive writes more than you asked." },
       { t: "lab", to: { lab: 3 }, label: "Lab 3: system resources", note: "Measure a real machine." }
     ]
@@ -120,10 +123,10 @@ window.OSData.paths = [
     id: "beyond", title: "Beyond the big three", who: "Learners who already know the basics and want to see other designs, virtual machines and containers.",
     goal: "Say how a different operating system or isolation technique changes the trade-offs, and why.",
     steps: [
-      { t: "read", to: { mod: "os-landscape" }, label: "Module 19: beyond Windows, macOS and Linux", note: "Start with the questions to ask about any new OS." },
+      { t: "read", to: { mod: "os-landscape" }, label: "Module 20: beyond Windows, macOS and Linux", note: "Start with the questions to ask about any new OS." },
       { t: "try", to: { mod: "os-landscape", id: "tree" }, label: "Family tree", note: "See which ideas were inherited and which were new." },
       { t: "try", to: { mod: "os-landscape", id: "compare" }, label: "Compare the systems", note: "Pick three that differ most and say why." },
-      { t: "read", to: { mod: "virtualization" }, label: "Module 20: virtualization and containers", note: "Hypervisors, namespaces and control groups." },
+      { t: "read", to: { mod: "virtualization" }, label: "Module 21: virtualization and containers", note: "Hypervisors, namespaces and control groups." },
       { t: "try", to: { mod: "virtualization", id: "compare" }, label: "VM or container?", note: "Decide for each situation what you need isolated." },
       { t: "read", to: { mod: "boot" }, label: "Module 5: the boot process", note: "How different machines start." },
       { t: "read", to: { mod: "advanced-scheduling" }, label: "Module 9: advanced scheduling", note: "Real-time systems are a different world." }

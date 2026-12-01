@@ -71,7 +71,8 @@
   QUnit.module("pages: structure and loading");
 
   QUnit.test("The site has exactly the expected pages", (assert) => {
-    assert.equal(moduleFiles.length, 20, "20 module pages");
+    globalThis.window = globalThis; require("../js/data/modules.js");
+    assert.equal(moduleFiles.length, globalThis.OSData.modules.length, "one page per module");
     globalThis.window = globalThis;
     require("../js/data/modules.js");
     assert.deepEqual(moduleFiles, globalThis.OSData.modules.map((m) => m.id + ".html").sort(), "module files match js/data/modules.js: one modules/<id>.html per module");
@@ -200,7 +201,7 @@
 
   QUnit.test("Home: one card per module; theme toggle works", async (assert) => {
     await withPage("index.html", ({ window: w, document: doc }) => {
-      assert.equal(doc.querySelectorAll("#module-grid .card").length, 20);
+      assert.equal(doc.querySelectorAll("#module-grid .card").length, w.OSData.modules.length);
       assert.ok(!/Reflect/i.test(doc.getElementById("module-grid").textContent), "no reflection module");
       doc.getElementById("theme-toggle").click();
       assert.ok(["light", "dark"].includes(doc.documentElement.dataset.theme));
@@ -291,7 +292,7 @@
       assert.ok(/First discussed in Module 7 \(The algorithms\)/.test(aging.textContent), aging.textContent);
       assert.equal(aging.querySelector("a").getAttribute("href"), "../modules/scheduling.html#term-aging", "deep link to the term in the lesson");
       const kernel = dd("kernel").querySelector(".seealso");
-      assert.ok(/First discussed in Module 1/.test(kernel.textContent) && /also in Module 19/.test(kernel.textContent), "terms used in several modules list them all");
+      assert.ok(/First discussed in Module 1/.test(kernel.textContent) && /also in Module 20/.test(kernel.textContent), "terms used in several modules list them all");
       assert.deepEqual([...kernel.querySelectorAll("a")].map((a) => a.getAttribute("href")).slice(0, 1), ["../modules/fundamentals.html#term-kernel"]);
       assert.equal(doc.querySelectorAll("dd .seealso").length, doc.querySelectorAll("dt").length, "every listed term has a link to a lesson");
       // "Discussed in" filter
@@ -578,7 +579,7 @@
     });
   });
 
-  QUnit.test("Module 16: disk scheduling totals match the textbook", async (assert) => {
+  QUnit.test("Module 17: disk scheduling totals match the textbook", async (assert) => {
     await withPage("modules/disk-io.html", ({ window: w, document: doc }) => {
       const d = sim(doc, "disk");
       assert.equal(metrics(d)[0], "640", "FCFS");
@@ -784,7 +785,7 @@
     });
   });
 
-  QUnit.module("pages: Module 19 (OS landscape)");
+  QUnit.module("pages: Module 20 (OS landscape)");
 
   const cardButton = (c, id) => c.querySelector(`button[data-os="${id}"]`);
   const colHeads = (c) => [...c.querySelectorAll("table.compare thead th")].slice(1).map((th) => th.textContent.trim());
@@ -952,7 +953,7 @@
       assert.equal(host.querySelector(".prompt").innerHTML, expected.prompt, "same prompt as the library");
       assert.ok(host.textContent.includes("scheduling:123:2"), "problem code shown");
       assert.equal(doc.getElementById("topic").value, "scheduling"); assert.equal(doc.getElementById("level").value, "2");
-      assert.equal(doc.getElementById("topic").options.length, 12, "any topic + 11 kinds");
+      assert.equal(doc.getElementById("topic").options.length, 14, "any topic + 13 kinds");
       assert.ok(host.querySelector('a[href="../modules/scheduling.html"]'), "links back to the lesson");
     }, "#p=scheduling:123:2");
   });
@@ -1952,14 +1953,15 @@
       assert.ok(eyebrow.textContent.includes("Module 11 · Part 3: Concurrency (2 of 4)"), eyebrow.textContent);
       assert.ok(eyebrow.querySelector("a").getAttribute("href").endsWith("index.html#part-concurrency"));
     });
-    await withPage("modules/virtualization.html", ({ document: doc }) => {
-      const pager = [...doc.querySelectorAll(".pager a")].map((a) => a.textContent);
-      assert.equal(pager.length, 1, "Module 20 ends the course: only a Previous link");
-      assert.ok(pager[0].startsWith("← 19."));
+    await withPage("modules/virtualization.html", ({ window: w, document: doc }) => {
+      const pager = [...doc.querySelectorAll(".pager a")].map((a) => a.textContent), last = w.OSData.modules[w.OSData.modules.length - 1];
+      assert.equal(last.id, "virtualization", "virtualization ends the course");
+      assert.equal(pager.length, 1, "the last module has only a Previous link");
+      assert.ok(pager[0].startsWith(`← ${last.n - 1}.`), pager[0]);
     });
   });
 
-  QUnit.module("pages: Module 18 (storage reliability)");
+  QUnit.module("pages: Module 19 (storage reliability)");
 
   QUnit.test("RAID simulator: capacity, failing disks and the verdict follow the library", async (assert) => {
     await withPage("modules/storage-reliability.html", ({ window: w, document: doc }) => {
@@ -2058,7 +2060,7 @@
     });
   });
 
-  QUnit.test("Module 18 shows two C and Python example pairs with notes for both languages", async (assert) => {
+  QUnit.test("Module 19 shows two C and Python example pairs with notes for both languages", async (assert) => {
     await withPage("modules/storage-reliability.html", ({ document: doc }) => {
       const boxes = [...doc.querySelectorAll(".code-tabs")];
       assert.deepEqual(boxes.map((b) => b.querySelector("pre.code").dataset.src), ["examples/raid_parity.c", "examples/write_ahead_log.c"]);
@@ -2355,7 +2357,7 @@
     });
   });
 
-  QUnit.module("pages: Module 20 (virtualization and containers)");
+  QUnit.module("pages: Module 21 (virtualization and containers)");
 
   QUnit.test("Layer stacks: kernel count follows the approach", async (assert) => {
     await withPage("modules/virtualization.html", ({ window: w, document: doc }) => {
@@ -2427,7 +2429,7 @@
     });
   });
 
-  QUnit.test("Module 20 shows two C and Python example pairs with notes for both languages", async (assert) => {
+  QUnit.test("Module 21 shows two C and Python example pairs with notes for both languages", async (assert) => {
     await withPage("modules/virtualization.html", ({ document: doc }) => {
       const boxes = [...doc.querySelectorAll(".code-tabs")];
       assert.deepEqual(boxes.map((b) => b.querySelector("pre.code").dataset.src), ["examples/ns_inherit.c", "examples/resource_limits.c"]);
@@ -2514,7 +2516,7 @@
 
   QUnit.module("pages: more");
 
-  QUnit.test("Module 17: allocation reads and inode capacity", async (assert) => {
+  QUnit.test("Module 18: allocation reads and inode capacity", async (assert) => {
     await withPage("modules/file-systems.html", ({ window: w, document: doc }) => {
       const a = sim(doc, "alloc");
       const reads = () => [...a.querySelectorAll("table tbody tr")].map((tr) => tr.children[1].textContent);

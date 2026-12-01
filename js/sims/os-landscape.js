@@ -1,4 +1,4 @@
-/* Module 19: operating-system family tree and compare tool */
+/* Module 20: operating-system family tree and compare tool */
 (function () {
   "use strict";
   const { h, panel, select, button, svg } = OSUI;

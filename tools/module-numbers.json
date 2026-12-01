@@ -14,9 +14,10 @@
   "ipc": 13,
   "memory": 14,
   "virtual-memory": 15,
-  "disk-io": 16,
-  "file-systems": 17,
-  "storage-reliability": 18,
-  "os-landscape": 19,
-  "virtualization": 20
+  "kernel-memory": 16,
+  "disk-io": 17,
+  "file-systems": 18,
+  "storage-reliability": 19,
+  "os-landscape": 20,
+  "virtualization": 21
 }

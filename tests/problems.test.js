@@ -242,7 +242,7 @@
   QUnit.module("practice problems: framework");
 
   QUnit.test("every kind generates at both levels, deterministically, with steps, text and a correct self-check", (assert) => {
-    assert.equal(L.problemKinds.length, 11);
+    assert.equal(L.problemKinds.length, 13);
     for (const k of L.problemKinds) for (const level of [1, 2]) for (const seed of [0, 1, 42, 99999, 4294967295]) {
       const a = gen(k.id, seed, level), b = gen(k.id, seed, level);
       assert.deepEqual(JSON.stringify(a), JSON.stringify(b), `${k.id}:${seed}:${level} is reproducible`);
@@ -293,5 +293,5 @@
     }
   });
 
-  const SNAPSHOT = "scheduling=13.33/10.25 pagerepl=5/8 disk=265/219 paging=2893/5352 eat=5099.9/5099.9 banker=Unsafe/Safe memalloc=5/3 inode=271/138 amdahl=1.33/1.60 perms=rw-------/r--r--r-x rsa=103/61";
+  const SNAPSHOT = "scheduling=13.33/10.25 pagerepl=5/8 disk=265/219 paging=2893/5352 eat=5099.9/5099.9 banker=Unsafe/Safe memalloc=5/3 inode=271/138 amdahl=1.33/1.60 perms=rw-------/r--r--r-x rsa=103/61 buddy=61/256 frames=43/22";
 })();

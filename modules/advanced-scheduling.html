@@ -229,7 +229,7 @@ print(f"after pinning, the allowed set is exactly that one CPU: {os.sched_getaff
       <tr><td><code>SCHED_FIFO</code>, <code>SCHED_RR</code></td><td>Real-time tasks</td><td>Fixed priorities 1–99, above all ordinary tasks. FIFO runs until it blocks; RR adds time slices among equals. This is rate-monotonic-style scheduling, with the priorities assigned by the programmer.</td></tr>
       <tr><td><code>SCHED_DEADLINE</code></td><td>Tasks with explicit deadlines</td><td>Earliest deadline first, with an <em>admission test</em>: the kernel refuses a new task if the total utilization would go above what it can guarantee.</td></tr>
       <tr><td>Per-CPU run queues, load balancing</td><td>Multicore</td><td>Each core has its own queue. Idle cores pull work, and a periodic balancer evens out loads, preferring moves within a cache domain or NUMA node.</td></tr>
-      <tr><td>cgroup <code>cpu.weight</code> and <code>cpu.max</code></td><td>Containers</td><td>The shares and caps from <a href="virtualization.html">Module 20</a>, applied to groups of tasks.</td></tr>
+      <tr><td>cgroup <code>cpu.weight</code> and <code>cpu.max</code></td><td>Containers</td><td>The shares and caps from <a href="virtualization.html">Module 21</a>, applied to groups of tasks.</td></tr>
     </tbody>
   </table>
 

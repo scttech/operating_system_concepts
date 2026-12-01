@@ -84,12 +84,13 @@ python -m http.server 8000      # or: npm run serve
 | 12 | Deadlocks | Dining philosophers (4 strategies), Banker's algorithm |
 | 13 | Inter-process communication | Pipe and message-queue explorer (blocking, end of file, broken pipe), IPC cost comparison, C and Python examples for pipes, sockets and shared memory |
 | 14 | Memory management | First/best/worst-fit & fragmentation, paging address translation, **multi-level page-table walk with a TLB** (16-bit teaching layout, 32-bit x86, x86-64), C and Python code tabs, an opt-in "Going deeper" section |
-| 15 | Virtual memory | FIFO / LRU / OPT / Clock, Belady's anomaly, effective access time |
-| 16 | Disk scheduling & I/O | FCFS / SSTF / SCAN / C-SCAN / LOOK / C-LOOK |
-| 17 | File systems | Allocation methods, inode capacity calculator |
-| 18 | Storage reliability | RAID levels with failing disks, XOR parity and rebuild, rebuild-risk estimates, SSD write amplification and wear, journaling crash points, C and Python examples for parity and for a write-ahead log |
-| 19 | Beyond Windows, macOS & Linux | OS family tree, **compare tool** for 14 systems: Android, iOS, Qubes OS, Raspberry Pi OS, ChromeOS, FreeBSD, FreeRTOS, QNX and the IBM mainframe/midrange systems z/OS (MVS), z/VSE and IBM i |
-| 20 | Virtualization & containers | What-runs-on-what stacks, namespace explorer, CPU and memory control groups, VM-exit counter, C and Python examples for namespaces and resource limits |
+| 15 | Virtual memory | FIFO / LRU / OPT / Clock / LFU / MFU, Belady's anomaly, effective access time |
+| 16 | Kernel memory & frame allocation | Buddy allocator that splits and merges step by step (with internal and external fragmentation), slab-cache sizing against power-of-two rounding, equal / proportional / priority frame shares, page-fault-frequency control over time, C and Python examples for a buddy allocator |
+| 17 | Disk scheduling & I/O | FCFS / SSTF / SCAN / C-SCAN / LOOK / C-LOOK |
+| 18 | File systems | Allocation methods, inode capacity calculator |
+| 19 | Storage reliability | RAID levels with failing disks, XOR parity and rebuild, rebuild-risk estimates, SSD write amplification and wear, journaling crash points, C and Python examples for parity and for a write-ahead log |
+| 20 | Beyond Windows, macOS & Linux | OS family tree, **compare tool** for 14 systems: Android, iOS, Qubes OS, Raspberry Pi OS, ChromeOS, FreeBSD, FreeRTOS, QNX and the IBM mainframe/midrange systems z/OS (MVS), z/VSE and IBM i |
+| 21 | Virtualization & containers | What-runs-on-what stacks, namespace explorer, CPU and memory control groups, VM-exit counter, C and Python examples for namespaces and resource limits |
 
 ### Animations
 

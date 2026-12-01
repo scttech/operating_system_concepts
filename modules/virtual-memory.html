@@ -113,8 +113,12 @@ region.close()</code></pre>
       <tr><td>OPT</td><td>The page not needed for the longest time in the future</td><td>Optimal, but needs the future, so it is a yardstick</td></tr>
       <tr><td><dfn data-term="LRU">LRU</dfn></td><td>The page least recently used</td><td>Good approximation of OPT; costly to track exactly</td></tr>
       <tr><td><dfn data-term="Clock algorithm">Clock</dfn> (second chance)</td><td>First page found with reference bit 0, clearing bits as the hand sweeps</td><td>Cheap LRU approximation used in practice</td></tr>
+      <tr><td><dfn data-term="Enhanced second-chance algorithm">Enhanced second chance</dfn></td><td>A page from the lowest of four classes, judged by its reference bit and its dirty bit (see below)</td><td>Prefers clean pages, which need no disk write</td></tr>
+      <tr><td><dfn data-term="LFU">LFU</dfn> (least frequently used)</td><td>The page referenced the fewest times since it was loaded</td><td>Keeps popular pages, but a page used heavily once lingers long after</td></tr>
+      <tr><td><dfn data-term="MFU">MFU</dfn> (most frequently used)</td><td>The page referenced the most times since it was loaded</td><td>Bets that a much-used page is finished with; rarely a good bet</td></tr>
     </tbody>
   </table>
+  <p>Evicting a page that has been <b>changed</b> costs twice: it must be written to disk before its frame can be reused. The <b>enhanced second-chance</b> algorithm uses that. Each page falls into one of four classes by (reference bit, dirty bit), and the clock evicts from the best class it can find: <b>(0, 0)</b> not used recently and clean, the best victim; <b>(0, 1)</b> not used recently but must be written first; <b>(1, 0)</b> used recently, probably needed again; <b>(1, 1)</b> used recently and dirty, the worst choice. It may sweep the clock up to four times to find the lowest class present. Counting algorithms (LFU and MFU) are in the simulator too, so you can see why they are rarely used: a count says how often a page was used, not whether it is still needed.</p>
   <div data-sim="pagerepl"></div>
   <div class="callout"><p><b>Experiments:</b> (1) Use the <em>Belady</em> preset with FIFO and watch the faults-vs-frames chart rise from 3 to 4 frames. (2) Switch to LRU and OPT: they never get worse with more frames. (3) Use the <em>Sequential scan</em> preset with LRU and 4 frames. Why does LRU do terribly on a loop slightly larger than memory?</p></div>
 
