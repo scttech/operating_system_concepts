@@ -49,6 +49,53 @@
   <div data-sim="pathwalk"></div>
   <div class="callout"><p><b>Try it:</b> follow <code>/usr/bin/python</code> through its link; then <code>/mnt/usb/hidden.txt</code>, which exists on the disk but is hidden by the mount; then <code>/mnt/usb/../../etc/hosts</code>, where “..” at the USB stick's root leaves through the mount point. Finally try <code>/home/ana/loop1</code>: two links that point at each other, stopped by the limit on links followed.</p></div>
 
+  <h2 id="linux-layout">Where things live on Linux</h2>
+  <p>Mounting builds one tree, so every Linux system has to agree on what goes where. The <dfn data-term="Filesystem Hierarchy Standard">Filesystem Hierarchy Standard</dfn> (FHS) is that agreement. It is a convention, not something the kernel enforces, and distributions follow it closely enough that an administrator can find things on any of them. The top-level directories fall into four groups:</p>
+  <table>
+    <thead><tr><th>Directory</th><th>What it holds</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><th scope="row" colspan="3">Programs and the system itself</th></tr>
+      <tr><td><code>/usr</code></td><td>Programs (<code>/usr/bin</code>), libraries (<code>/usr/lib</code>) and shared read-only data</td><td>Most of the installed system. On current distributions <code>/bin</code>, <code>/sbin</code> and <code>/lib</code> are just links into it</td></tr>
+      <tr><td><code>/boot</code></td><td>The kernel image, the initial RAM disk and the boot loader's files</td><td>Read at start-up (<a href="boot.html">Module 5</a>); often a small separate partition</td></tr>
+      <tr><td><code>/opt</code></td><td>Add-on software that brings its own tree</td><td>Large third-party packages</td></tr>
+      <tr><th scope="row" colspan="3">Configuration and data</th></tr>
+      <tr><td><code>/etc</code></td><td>System-wide <b>configuration</b>, mostly plain text files</td><td><code>/etc/passwd</code>, <code>/etc/fstab</code> (what to mount), <code>/etc/hosts</code></td></tr>
+      <tr><td><code>/home</code></td><td>One directory per user; <code>/root</code> is the administrator's own</td><td>User data. Often its own partition so a reinstall keeps it</td></tr>
+      <tr><td><code>/var</code></td><td>Data that <b>varies</b> while the system runs: logs (<code>/var/log</code>), mail and print queues, package caches, databases</td><td>The directory that grows; a full <code>/var</code> is a classic cause of failures</td></tr>
+      <tr><td><code>/srv</code></td><td>Data a server offers (web pages, files)</td><td>Used by some distributions and not others</td></tr>
+      <tr><th scope="row" colspan="3">Temporary and attached</th></tr>
+      <tr><td><code>/tmp</code></td><td>Scratch files, shared by everyone (with the sticky bit, <a href="security.html">Module 2</a>)</td><td>May be cleared at every boot, and is often held in memory</td></tr>
+      <tr><td><code>/run</code></td><td>Runtime state since the last boot: process-ID files, sockets</td><td>Held in memory, so empty after a reboot</td></tr>
+      <tr><td><code>/mnt</code>, <code>/media</code></td><td>Mount points for disks you attach by hand, and for removable media</td><td>See <a href="#directories">mounting</a> above</td></tr>
+      <tr><th scope="row" colspan="3">Windows into the kernel (not on disk)</th></tr>
+      <tr><td><code>/proc</code></td><td>A file for each process and for kernel facts: <code>/proc/1234/status</code>, <code>/proc/meminfo</code></td><td>Reading a file asks the kernel; nothing is stored</td></tr>
+      <tr><td><code>/sys</code></td><td>The kernel's view of devices and drivers, with settings you can change by writing to files</td><td>Also made on demand</td></tr>
+      <tr><td><code>/dev</code></td><td><b>Device files</b>: <code>/dev/sda</code> (a disk), <code>/dev/null</code> (discards what is written), <code>/dev/urandom</code> (random bytes)</td><td>Opening one talks to a driver (<a href="disk-io.html">Module 17</a>)</td></tr>
+    </tbody>
+  </table>
+  <p>The last group shows how far “everything is a file” goes. <code>/proc</code>, <code>/sys</code> and <code>/dev</code> are <b>pseudo file systems</b>: the VFS layer below lets them answer <code>open</code>, <code>read</code> and <code>write</code> with code in the kernel instead of data on a disk. That is why ordinary tools such as <code>cat</code>, <code>grep</code> and shell redirection can inspect and tune a running kernel. macOS follows the same Unix ideas with different names (<code>/Users</code>, <code>/Applications</code>, <code>/System</code>), and Windows uses a drive letter for each volume instead of one tree.</p>
+  <pre data-lang="bash"><code>$ findmnt -t ext4,tmpfs,proc          # what is mounted where, and which are not real disks
+$ df -h /  /home /var                 # how full each file system is
+$ cat /proc/meminfo | head -3         # the kernel's memory counters, as a "file"
+$ ls -l /dev/null /dev/sda            # the leading c and b mark character and block devices
+$ ls -ld /bin                         # usually a symbolic link to usr/bin</code></pre>
+  <h3>Everyday administration</h3>
+  <p>Most routine work of looking after a Linux system is a short list of jobs, each of which touches a place in the tree above:</p>
+  <table>
+    <thead><tr><th>Job</th><th>Common tools</th><th>Where to look</th></tr></thead>
+    <tbody>
+      <tr><td>Users and groups</td><td><code>useradd</code>, <code>passwd</code>, <code>usermod</code></td><td><code>/etc/passwd</code>, <code>/etc/group</code>, <code>/home</code></td></tr>
+      <tr><td>Permissions and ownership</td><td><code>chmod</code>, <code>chown</code>, <code>sudo</code></td><td>Module 2: <a href="security.html">permissions and least privilege</a></td></tr>
+      <tr><td>Installing and updating software</td><td><code>apt</code>, <code>dnf</code>, <code>pacman</code> (the package manager)</td><td><code>/usr</code>, the package cache in <code>/var</code></td></tr>
+      <tr><td>Services and start-up</td><td><code>systemctl</code> (systemd)</td><td>Unit files in <code>/etc/systemd</code> and <code>/usr/lib/systemd</code>; <a href="boot.html">boot</a></td></tr>
+      <tr><td>Reading logs</td><td><code>journalctl</code>, <code>less</code>, <code>grep</code></td><td><code>/var/log</code>, the systemd journal</td></tr>
+      <tr><td>Disks and mounts</td><td><code>lsblk</code>, <code>mount</code>, <code>df</code>, <code>du</code></td><td><code>/etc/fstab</code>, <code>/mnt</code></td></tr>
+      <tr><td>Processes</td><td><code>ps</code>, <code>top</code>, <code>kill</code></td><td><code>/proc</code>; <a href="processes.html">processes</a></td></tr>
+      <tr><td>Backups</td><td><code>rsync</code>, <code>tar</code>, snapshots</td><td><code>/home</code>, <code>/etc</code>, and the data in <code>/var</code>; <a href="storage-reliability.html">reliability</a></td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><p><b>A habit worth learning:</b> when something breaks, read the log before changing anything. On a systemd machine <code>journalctl -xe</code> shows the latest messages with explanations, and the files in <code>/var/log</code> hold the rest.</p></div>
+
   <h2 id="sharing">Sharing files: consistency semantics and locking</h2>
   <p>When several processes, possibly on different computers, use one file at once, the system must say when one's writes become visible to the others. These rules are its <dfn data-term="Consistency semantics">consistency semantics</dfn>:</p>
   <ul>

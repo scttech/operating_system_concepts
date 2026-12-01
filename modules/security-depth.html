@@ -28,7 +28,7 @@
   <p class="lead"><a href="security.html">Module 2</a> covered who is allowed to do what. This module covers what happens when something goes wrong anyway: a bug that lets an attacker run their own code, a stolen password file, or a design that never asked how it could be abused. The recurring lesson is <b>defense in depth</b>: no single protection is enough, so you layer them.</p>
 
   <div class="toc"><strong>On this page</strong>
-    <ul><li><a href="#memory">When memory is not protected: buffer overflows</a></li><li><a href="#defenses">Layers of defense</a></li><li><a href="#passwords">Passwords</a></li><li><a href="#threats">Finding threats early</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
+    <ul><li><a href="#memory">When memory is not protected: buffer overflows</a></li><li><a href="#defenses">Layers of defense</a></li><li><a href="#passwords">Passwords</a></li><li><a href="#authentication">Factors, one-time codes and biometrics</a></li><li><a href="#threats">Finding threats early</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
 
   <h2 id="memory">When memory is not protected: buffer overflows</h2>
   <p>An operating system keeps processes apart, but it cannot protect a process from its own bugs. The most famous bug is the <dfn data-term="Buffer overflow">buffer overflow</dfn>: a program copies input into a fixed-size buffer and never checks how long the input is. In C, nothing stops the extra bytes from landing on whatever lies next to the buffer.</p>
@@ -312,7 +312,34 @@ for guess in (PASSWORD, "correct horsf"):
     ok = hmac.compare_digest(stretched(ALICE_SALT, guess, ROUNDS), stored)                                         # (4) compare in constant time so the comparison itself leaks nothing
     print(f'check "{guess}": {ok}')</code></pre>
   </div>
-  <p>Hashing protects a stolen file, but it cannot make a weak password strong. That is why systems also add a second factor (a phone, a hardware key), why password managers help people use long random passwords, and why newer designs (passkeys) avoid shared secrets altogether: there is nothing to steal from the server that can be replayed elsewhere.</p>
+  <p>Hashing protects a stolen file, but it cannot make a weak password strong. That is why systems also add <a href="#authentication">a second factor</a> (a phone, a hardware key), why password managers help people use long random passwords, and why newer designs (passkeys) avoid shared secrets altogether: there is nothing to steal from the server that can be replayed elsewhere.</p>
+
+  <h2 id="authentication">Proving who you are: factors, one-time codes and biometrics</h2>
+  <p>A password is one kind of evidence. <dfn data-term="Authentication factor">Authentication factors</dfn> come in three kinds:</p>
+  <ul>
+    <li><b>Something you know:</b> a password or PIN. It can be guessed, phished or leaked, and copying it costs nothing.</li>
+    <li><b>Something you have:</b> a phone, a hardware key, a smart card. An attacker must get hold of the object itself.</li>
+    <li><b>Something you are:</b> a fingerprint, face or iris. It is always with you, but it cannot be changed if it leaks.</li>
+  </ul>
+  <p><dfn data-term="Multi-factor authentication">Multi-factor authentication</dfn> (MFA) requires evidence from <em>different</em> kinds, so that stealing one does not break in. Two passwords are not two factors: both can be taken by the same phishing page.</p>
+
+  <h3>One-time passwords</h3>
+  <p>A <dfn data-term="One-time password">one-time password</dfn> is a code that works once, so an attacker who sees it can do nothing with it later. The usual authenticator app does not receive codes from the server. Instead the app and the server share a secret key, set up once (usually by scanning a QR code). Each code is a keyed hash, the HMAC from <a href="crypto.html#hashes">Module 4</a>, of that secret and a counter (<b>HOTP</b>) or of the current time in 30-second steps (<b>TOTP</b>), cut down to six digits. Both sides work out the same number independently, and the secret never travels.</p>
+  <p>These codes defeat anyone who steals a password file or reuses a leaked password. They do not defeat <b>phishing</b>: a fake site can ask for the code and pass it to the real site within its 30 seconds. Codes sent by text message are weaker still, because phone numbers can be taken over (a “SIM swap”).</p>
+
+  <h3>Proving you hold a key</h3>
+  <p>A stronger design never sends a reusable secret at all. The server sends a random <b>challenge</b>; the device signs it with a private key that never leaves the device, and the server checks the signature with the public key it stored (<a href="crypto.html#signatures">signatures in Module 4</a>). SSH keys work this way. Security keys and <b>passkeys</b> (FIDO2) add one more safeguard: the signature is tied to the website's real name, so a look-alike site gets nothing it can use.</p>
+
+  <h3>Biometrics</h3>
+  <p>Two fingerprints are never captured identically, so a biometric reader cannot ask “is this exactly the stored value?”. It computes a <b>match score</b> and accepts anything above a threshold. That creates two kinds of mistake, and moving the threshold trades one for the other:</p>
+  <ul>
+    <li><b>False accept rate (FAR):</b> the share of impostor attempts that are let in.</li>
+    <li><b>False reject rate (FRR):</b> the share of real-user attempts that are refused.</li>
+    <li>The point where the two are equal is the <dfn data-term="Equal error rate">equal error rate</dfn>, a common single number for comparing readers.</li>
+  </ul>
+  <div data-sim="biometric"></div>
+  <div class="callout"><p><b>Try it:</b> drag the threshold to the right and watch false accepts fall while false rejects climb, then raise the sensor noise and notice that <em>no</em> threshold now keeps both small. A phone usually picks a threshold that favours the owner (few refusals) and allows a handful of tries before asking for the PIN.</p></div>
+  <p>Biometrics also differ from passwords in what happens after a leak: you can change a password, not a fingerprint. For that reason a phone keeps the template on the device and uses a match only to unlock a key stored there, rather than sending anything to a server. And since a face or a fingerprint is not secret (it is on photographs and glasses), a good reader also checks that the sample comes from a live finger or face.</p>
 
   <h2 id="threats">Finding threats early</h2>
   <p>Most security failures were not unforeseeable. Someone could have asked, before building, <em>what could go wrong here?</em> <dfn data-term="Threat model">Threat modeling</dfn> is that question made systematic. A common four-step form:</p>

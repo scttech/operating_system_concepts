@@ -86,5 +86,23 @@
     return area / T;
   }
 
-  return { expAverage, expWeights, littleSolve, mm1, queueSim, queueTimeAverage };
+  /**
+   * CPU utilization with n jobs in memory, when each job spends the fraction p of its time waiting for I/O and the jobs wait
+   * independently of one another: the CPU is idle only when all n wait at once, which has probability p^n. A classic estimate;
+   * real jobs are not independent (they queue for the same disk), so it is an upper bound on what one would see.
+   */
+  function multiprogUtil(p, n) {
+    if (!(p >= 0 && p <= 1) || !(n >= 1) || n !== Math.floor(n)) throw new Error("p must be between 0 and 1 and n a whole number of at least 1");
+    return 1 - Math.pow(p, n);
+  }
+
+  /** The smallest number of jobs that reaches the target utilization (for 0 <= p < 1 and 0 < target < 1), or Infinity if p = 1. */
+  function jobsForUtil(p, target) {
+    if (p >= 1) return Infinity;
+    let n = 1;
+    while (multiprogUtil(p, n) < target) n++;
+    return n;
+  }
+
+  return { multiprogUtil, jobsForUtil, expAverage, expWeights, littleSolve, mm1, queueSim, queueTimeAverage };
 });

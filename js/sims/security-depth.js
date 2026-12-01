@@ -1,7 +1,7 @@
 /* Module 3: security in depth. Stack smashing and its defenses, password guessing and hashing, and a STRIDE exercise. */
 (function () {
   "use strict";
-  const { h, panel, select, slider, button } = OSUI;
+  const { h, panel, select, slider, button, svg } = OSUI;
   const L = OSLib;
 
   // ---------- stack attack ----------
@@ -133,6 +133,45 @@
             checked && res.answered ? h("div", { class: "small" }, h("div", { text: t.why }), h("div", {}, h("b", { text: "A usual defense: " }), t.fix)) : null);
         })));
       score.textContent = checked ? `You answered ${r.answered} of ${r.total}, and ${r.correct} are right.` : "";
+    }
+    draw();
+  });
+
+  // ---------- biometric matching ----------
+  OSUI.register("biometric", (el) => {
+    const p = panel(el, "A fingerprint reader: false accepts against false rejects",
+      "The reader scores how closely a finger matches the stored template and accepts any score at or above the threshold. Genuine attempts and impostor attempts overlap, so every threshold makes some mistake.");
+    let threshold = 0.5, spread = 0.1;
+    const G = (sd) => ({ mean: 0.7, sd }), I = (sd) => ({ mean: 0.3, sd });
+    const ts = slider({ label: "Accept when score is at least", min: 0.1, max: 0.9, step: 0.01, value: threshold, format: (v) => v.toFixed(2), onInput: (v) => { threshold = v; draw(); } });
+    const ss = slider({ label: "Sensor noise (spread of scores)", min: 0.05, max: 0.2, step: 0.01, value: spread, format: (v) => v.toFixed(2), onInput: (v) => { spread = v; draw(); } });
+    p.controls.append(ts.el, ss.el);
+    const chart = h("div", { class: "chart" }), badge = h("p", { class: "metrics", "aria-live": "polite" }), note = h("p", { "aria-live": "polite" });
+    p.body.append(chart, badge, note);
+    const W = 700, H = 230, left = 16, right = 16, top = 14, bottom = 40;
+    const s = svg(chart, W, H, "Two overlapping bell curves of match scores, for impostors and for the genuine user, with the accept threshold marked");
+    const g = s.append("g");
+    const x = (v) => left + v * (W - left - right), pdf = (v, m) => Math.exp(-0.5 * ((v - m.mean) / m.sd) ** 2) / (m.sd * Math.sqrt(2 * Math.PI));
+    function draw() {
+      const gen = G(spread), imp = I(spread), peak = pdf(0.7, gen), y = (d) => H - bottom - (d / peak) * (H - bottom - top);
+      g.selectAll("*").remove();
+      const pts = (m, from, to) => { const a = []; for (let v = from; v <= to + 1e-9; v += 0.005) a.push([x(v), y(pdf(v, m))]); return a; };
+      const area = (m, from, to) => { const a = pts(m, from, to); return `M${x(from)},${y(0)} ` + a.map((q) => `L${q[0]},${q[1]}`).join(" ") + ` L${x(to)},${y(0)} Z`; };
+      g.append("path").attr("d", area(imp, threshold, 1)).style("fill", "var(--c3)").attr("opacity", 0.55);      // impostors accepted
+      g.append("path").attr("d", area(gen, 0, threshold)).style("fill", "var(--c6)").attr("opacity", 0.55);      // genuine rejected
+      [[imp, "var(--c3)"], [gen, "var(--c6)"]].forEach(([m, c]) => g.append("path").attr("d", "M" + pts(m, 0, 1).map((q) => q.join(",")).join(" L")).style("fill", "none").style("stroke", c).attr("stroke-width", 2.5));
+      g.append("line").attr("x1", x(threshold)).attr("x2", x(threshold)).attr("y1", top).attr("y2", y(0)).style("stroke", "var(--fg)").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+      g.append("line").attr("x1", left).attr("x2", W - right).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--border)");
+      g.append("text").attr("x", x(0.3)).attr("y", y(0) + 16).attr("text-anchor", "middle").style("font-size", "12px").style("fill", "var(--fg)").text("impostors");
+      g.append("text").attr("x", x(0.7)).attr("y", y(0) + 16).attr("text-anchor", "middle").style("font-size", "12px").style("fill", "var(--fg)").text("the real user");
+      g.append("text").attr("x", x(0.5)).attr("y", H - 6).attr("text-anchor", "middle").attr("class", "muted").style("font-size", "12px").text("match score: 0 = no resemblance, 1 = identical");
+      const r = L.biometricRates(threshold, gen, imp), eq = L.equalErrorPoint(gen, imp), pct = (v) => `${(v * 100).toFixed(v < 0.01 && v > 0 ? 2 : 1)}%`;
+      badge.replaceChildren(
+        h("span", { class: "metric" }, h("b", { text: pct(r.far), class: r.far > 0.01 ? "status-bad" : "status-ok" }), h("span", { text: "false accept rate (impostor gets in)" })),
+        h("span", { class: "metric" }, h("b", { text: pct(r.frr), class: r.frr > 0.05 ? "status-bad" : "status-ok" }), h("span", { text: "false reject rate (real user refused)" })),
+        h("span", { class: "metric" }, h("b", { text: pct(eq.rate) }), h("span", { text: `equal error rate, at ${eq.threshold.toFixed(2)}` })));
+      note.textContent = `The green area is impostors who get in, the orange area real users who are refused. Of 10,000 impostor attempts about ${Math.round(r.far * 10000).toLocaleString("en-US")} succeed, and of 1,000 real-user attempts about ${Math.round(r.frr * 1000).toLocaleString("en-US")} are refused. ` +
+        (threshold < eq.threshold - 0.02 ? "A low threshold is convenient but lets more impostors in." : threshold > eq.threshold + 0.02 ? "A high threshold is strict but locks the real user out more often." : "Near the equal error point the two mistakes are about equally common.");
     }
     draw();
   });

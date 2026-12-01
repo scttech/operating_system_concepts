@@ -140,4 +140,33 @@
     assert.deepEqual(Object.keys(L.stride), ["S", "T", "R", "I", "D", "E"]);
     Object.keys(L.stride).forEach((k) => assert.ok(L.strideAsks[k]));
   });
+
+  QUnit.test("Biometrics: the normal curve, and the trade-off between false accepts and false rejects", (assert) => {
+    const near = (a, b, tol) => Math.abs(a - b) <= tol;
+    // published values of the standard normal distribution
+    assert.ok(near(L.normalCdf(0), 0.5, 1e-7));
+    assert.ok(near(L.normalCdf(1), 0.8413447, 2e-7));
+    assert.ok(near(L.normalCdf(-2), 0.0227501, 2e-7));
+    assert.ok(near(L.normalCdf(1.96), 0.9750021, 2e-7));
+    const g = { mean: 0.7, sd: 0.1 }, i = { mean: 0.3, sd: 0.1 };
+    // two groups four standard deviations apart, threshold midway: each error is the tail beyond 2 sd
+    const mid = L.biometricRates(0.5, g, i);
+    assert.ok(near(mid.far, 0.0227501, 2e-7) && near(mid.frr, 0.0227501, 2e-7));
+    // raising the threshold trades false accepts for false rejects, in the same direction every time
+    let prev = L.biometricRates(0, g, i);
+    for (let t = 0.05; t <= 1; t += 0.05) { const r = L.biometricRates(t, g, i); assert.ok(r.far <= prev.far + 1e-12 && r.frr >= prev.frr - 1e-12, `t=${t.toFixed(2)}`); prev = r; }
+    // the equal error point of a symmetric pair is the midpoint; for different spreads it still balances the two rates
+    const eq = L.equalErrorPoint(g, i);
+    assert.ok(near(eq.threshold, 0.5, 1e-6) && near(eq.rate, 0.0227501, 2e-7));
+    const eq2 = L.equalErrorPoint({ mean: 0.8, sd: 0.05 }, { mean: 0.4, sd: 0.15 }), r2 = L.biometricRates(eq2.threshold, { mean: 0.8, sd: 0.05 }, { mean: 0.4, sd: 0.15 });
+    assert.ok(near(r2.far, r2.frr, 1e-6));
+    // independent check by sampling (Box-Muller)
+    let seed = 99; const u = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return (seed + 1) / 4294967297; };
+    const draw = (m) => m.mean + m.sd * Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+    let fa = 0, fr = 0; const N = 60000;
+    for (let k = 0; k < N; k++) { if (draw(i) >= 0.42) fa++; if (draw(g) < 0.42) fr++; }
+    const r3 = L.biometricRates(0.42, g, i);
+    assert.ok(near(fa / N, r3.far, 0.006) && near(fr / N, r3.frr, 0.003));
+    assert.throws(() => L.biometricRates(0.5, { mean: 0.7, sd: 0 }, i));
+  });
 })();

@@ -1,7 +1,7 @@
-/* Module 1: system call walkthrough */
+/* Module 1: system call walkthrough; how many jobs in memory keep the CPU busy */
 (function () {
   "use strict";
-  const { h, panel, select, button, svg, ticker } = OSUI;
+  const { h, panel, select, slider, button, svg, ticker } = OSUI;
 
   const CALLS = {
     read: { sig: "read(fd, buf, 4096)", work: "Finds the file's data (page cache or disk driver), blocks the process if the data isn't cached yet, then copies bytes into the caller's buffer." },
@@ -79,6 +79,46 @@
         h("span", { class: "metric" }, h("b", { text: `${idx + 1} / ${list.length}` }), h("span", { text: "step" })));
       text.innerHTML = st.text;
     };
+    draw();
+  });
+
+  OSUI.register("multiprog", (el) => {
+    const L = window.OSLib;
+    const p = panel(el, "Multiprogramming: how many jobs keep the CPU busy?",
+      "Each job spends a share of its time waiting for I/O. With n jobs in memory the CPU is idle only when all n wait at once, so utilization is 1 − p<sup>n</sup>.");
+    let wait = 80, jobs = 3;
+    const ws = slider({ label: "Time each job waits for I/O", min: 10, max: 95, step: 5, value: wait, format: (v) => `${v}%`, onInput: (v) => { wait = v; draw(); } });
+    const js = slider({ label: "Jobs in memory", min: 1, max: 10, value: jobs, onInput: (v) => { jobs = v; draw(); } });
+    p.controls.append(ws.el, js.el);
+    const chart = h("div", { class: "chart" }), badge = h("p", { class: "metrics", "aria-live": "polite" }), note = h("p", { "aria-live": "polite" });
+    p.body.append(chart, badge, note);
+    const W = 700, H = 230, left = 46, right = 12, top = 12, bottom = 40, MAXN = 10;
+    const s = svg(chart, W, H, "Bar chart of CPU utilization against the number of jobs in memory");
+    const g = s.append("g");
+    const bw = (W - left - right) / MAXN, y = (u) => top + (1 - u) * (H - top - bottom);
+    function draw() {
+      const pw = wait / 100;
+      g.selectAll("*").remove();
+      [0, 0.25, 0.5, 0.75, 1].forEach((t) => {
+        g.append("line").attr("x1", left).attr("x2", W - right).attr("y1", y(t)).attr("y2", y(t)).style("stroke", "var(--border)");
+        g.append("text").attr("x", left - 6).attr("y", y(t) + 4).attr("text-anchor", "end").attr("class", "muted").style("font-size", "11px").text(`${t * 100}%`);
+      });
+      for (let n = 1; n <= MAXN; n++) {
+        const u = L.multiprogUtil(pw, n), x = left + (n - 1) * bw + 6;
+        g.append("rect").attr("x", x).attr("y", y(u)).attr("width", bw - 12).attr("height", y(0) - y(u)).attr("rx", 3)
+          .style("fill", n === jobs ? "var(--accent)" : "var(--c1)").attr("opacity", n === jobs ? 1 : 0.45);
+        g.append("text").attr("x", x + (bw - 12) / 2).attr("y", H - bottom + 16).attr("text-anchor", "middle").style("font-size", "12px").style("fill", "var(--fg)").text(n);
+      }
+      g.append("text").attr("x", left + (W - left - right) / 2).attr("y", H - 6).attr("text-anchor", "middle").attr("class", "muted").style("font-size", "12px").text("jobs in memory (degree of multiprogramming)");
+      const u = L.multiprogUtil(pw, jobs), idle = 1 - u, need = L.jobsForUtil(pw, 0.9);
+      badge.replaceChildren(
+        h("span", { class: "metric" }, h("b", { text: `${(u * 100).toFixed(1)}%` }), h("span", { text: "CPU busy" })),
+        h("span", { class: "metric" }, h("b", { text: `${(idle * 100).toFixed(1)}%` }), h("span", { text: "CPU idle" })),
+        h("span", { class: "metric" }, h("b", { text: String(need) }), h("span", { text: "jobs needed for 90% busy" })));
+      note.textContent = jobs === 1
+        ? `One job leaves the CPU idle ${(idle * 100).toFixed(0)}% of the time, whenever that job waits for I/O. This is the waste that multiprogramming removes.`
+        : `With ${jobs} jobs the CPU is idle only when all ${jobs} wait together, ${wait}% to the power ${jobs}, or ${(idle * 100).toFixed(1)}% of the time. The estimate assumes the jobs wait independently, so it is the best case: real jobs often queue for the same disk.`;
+    }
     draw();
   });
 })();

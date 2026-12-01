@@ -245,5 +245,15 @@ window.OSData.glossary = [
   ["Core dump","Fundamentals","A copy of a crashed program's memory saved to a file, so a debugger can examine its state after the fact."],
   ["eBPF","Fundamentals","A Linux facility that lets small, verified programs run at chosen points inside the kernel to trace, count or filter events safely on a live system."],
   ["Diffie–Hellman key exchange","Security","A way for two parties to agree on a shared secret over an open network: each sends g raised to its own secret, modulo p, and each combines what it receives with its own secret to reach the same value."],
-  ["Forward secrecy","Security","The property that stealing a server's long-term private key later does not reveal recorded past sessions, because each session used fresh keys that were then thrown away."]
+  ["Forward secrecy","Security","The property that stealing a server's long-term private key later does not reveal recorded past sessions, because each session used fresh keys that were then thrown away."],
+  ["Batch system","Fundamentals","An early style of operating system that collected similar jobs and ran them one after another without a person at the machine, loading each next job automatically."],
+  ["Multiprogramming","Fundamentals","Keeping several jobs in memory so the CPU can switch to another when one waits for I/O. The number of jobs in memory is the degree of multiprogramming."],
+  ["Time sharing","Fundamentals","Multiprogramming with a timer that preempts each job after a short slice, so many interactive users each get a quick response. Also called multitasking."],
+  ["Cooperative multitasking","Fundamentals","Multitasking in which each program must hand back the CPU voluntarily, so one that never yields freezes the system. Preemptive multitasking uses a timer to avoid this."],
+  ["Exokernel","Fundamentals","A kernel design that only multiplexes the hardware safely and lets each application's library supply its own abstractions. Mostly a research design."],
+  ["Authentication factor","Security","One kind of evidence of identity: something you know (password), something you have (phone, hardware key) or something you are (fingerprint, face)."],
+  ["Multi-factor authentication","Security","Requiring evidence from two or more different kinds of authentication factor, so stealing one does not break in."],
+  ["One-time password","Security","A login code that works once. Authenticator apps compute it as a keyed hash of a shared secret and a counter (HOTP) or the current time (TOTP)."],
+  ["Equal error rate","Security","The point at which a biometric reader's false accept rate equals its false reject rate, used as one number to compare readers."],
+  ["Filesystem Hierarchy Standard","File systems","The convention that says where things live in a Linux directory tree: programs in /usr, configuration in /etc, changing data in /var, user files in /home, and so on."]
 ].map(([term, cat, def]) => ({ term, cat, def }));

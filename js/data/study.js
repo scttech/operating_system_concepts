@@ -8,6 +8,8 @@ window.OSData = window.OSData || {};
   const OSTEP = (file, title) => [`OSTEP: ${title}`, `https://pages.cs.wisc.edu/~remzi/OSTEP/${file}.pdf`, "free textbook chapter (Operating Systems: Three Easy Pieces)"];
   // The companion site of the textbook Operating System Concepts (Silberschatz, Galvin, Gagne): free slides, exercises with solutions and a study guide.
   const OSBOOK = ["Operating System Concepts: the authors' companion site", "https://www.os-book.com/", "free slides, practice exercises with solutions and a study guide for the standard textbook"];
+  // The whole of Operating Systems: Three Easy Pieces (Arpaci-Dusseau and Arpaci-Dusseau), which its authors publish free online. Chapters are linked per module through OSTEP().
+  const OSTEPBOOK = ["Operating Systems: Three Easy Pieces (the whole book)", "https://pages.cs.wisc.edu/~remzi/OSTEP/", "the free textbook by Remzi and Andrea Arpaci-Dusseau, with homework simulators and projects"];
   const MAN = (section, name, what) => [`${name}(${section}) manual page`, `https://man7.org/linux/man-pages/man${section}/${name}.${section}.html`, what || "Linux manual page"];
   const DOCS = (path, title, what) => [title, `https://docs.kernel.org/${path}`, what || "Linux kernel documentation"];
   const PY = (mod, what) => [`Python: the ${mod} module`, `https://docs.python.org/3/library/${mod}.html`, what || "Python documentation"];
@@ -18,14 +20,18 @@ window.OSData = window.OSData || {};
         "Name the main jobs of an operating system: sharing the hardware, hiding its details, and protecting programs from each other.",
         "Explain why the CPU has user and kernel modes, and what the only ways into kernel mode are.",
         "Tell an interrupt, a trap and an exception apart, with an example of each.",
-        "Trace what happens, step by step, when a program makes a system call, and say why batching I/O is cheaper."
+        "Trace what happens, step by step, when a program makes a system call, and say why batching I/O is cheaper.",
+        "Describe how batch, multiprogramming and time-sharing systems differ, and estimate CPU utilization from the share of time jobs wait for I/O.",
+        "Compare monolithic, layered, modular, microkernel, hybrid and exokernel designs by what runs in kernel mode."
       ],
       takeaways: [
         "The kernel is the part of the OS that runs with full privilege. Everything else, including the shell, is an ordinary program.",
         "A program cannot jump into the kernel. It can only use entry points the hardware and kernel agreed on: interrupts, exceptions and traps.",
-        "A system call costs a mode switch plus argument checking, which is why library buffering (printf, stdio) exists."
+        "A system call costs a mode switch plus argument checking, which is why library buffering (printf, stdio) exists.",
+        "Each stage of operating-system history removed a waste: an idle machine (batch), an idle CPU (multiprogramming), a slow response (time sharing).",
+        "Kernel designs differ mainly in what runs in kernel mode, because that is the code whose bugs can crash the machine."
       ],
-      reading: [OSTEP("intro", "Introduction to Operating Systems"), OSTEP("cpu-mechanisms", "Limited Direct Execution (modes, traps, system calls)"), MAN(2, "syscalls", "the full list of Linux system calls"), OSBOOK]
+      reading: [OSTEP("intro", "Introduction to Operating Systems"), OSTEP("cpu-mechanisms", "Limited Direct Execution (modes, traps, system calls)"), MAN(2, "syscalls", "the full list of Linux system calls"), OSTEPBOOK, OSBOOK]
     },
     "security": {
       objectives: [
@@ -43,7 +49,7 @@ window.OSData = window.OSData || {};
         "How rights are stored decides what is easy: access lists make revocation simple, capabilities make checking and passing rights simple.",
         "Rights should follow roles, not people, and hardware rings are what stop a program from simply ignoring them."
       ],
-      reading: [OSTEP("security-intro", "Security"), MAN(7, "credentials", "users, groups and process identity on Linux"), MAN(7, "capabilities", "how Linux splits root's power into pieces"), OSBOOK]
+      reading: [OSTEP("security-intro", "Security"), MAN(7, "credentials", "users, groups and process identity on Linux"), MAN(7, "capabilities", "how Linux splits root's power into pieces"), OSTEPBOOK, OSBOOK]
     },
     "processes": {
       objectives: [
@@ -57,7 +63,7 @@ window.OSData = window.OSData || {};
         "fork copies a process; exec replaces its program. Keeping them separate is what lets a shell set up a child before it runs.",
         "A child that has exited stays as a zombie until its parent waits for it."
       ],
-      reading: [OSTEP("cpu-intro", "The Abstraction: The Process"), OSTEP("cpu-api", "Interlude: Process API"), MAN(2, "fork"), MAN(2, "execve"), MAN(2, "wait"), OSBOOK]
+      reading: [OSTEP("cpu-intro", "The Abstraction: The Process"), OSTEP("cpu-api", "Interlude: Process API"), MAN(2, "fork"), MAN(2, "execve"), MAN(2, "wait"), OSTEPBOOK, OSBOOK]
     },
     "scheduling": {
       objectives: [
@@ -74,7 +80,7 @@ window.OSData = window.OSData || {};
         "Scheduling is a trade-off between throughput, fairness and responsiveness, so real systems combine ideas.",
         "A scheduler cannot know the future, so it predicts it from the recent past; Little's law (n = λW) then links queue length, arrival rate and waiting for any algorithm."
       ],
-      reading: [OSTEP("cpu-sched", "Scheduling: Introduction"), OSTEP("cpu-sched-mlfq", "Multi-Level Feedback Queue"), MAN(7, "sched", "scheduling policies and priorities on Linux"), OSBOOK]
+      reading: [OSTEP("cpu-sched", "Scheduling: Introduction"), OSTEP("cpu-sched-mlfq", "Multi-Level Feedback Queue"), MAN(7, "sched", "scheduling policies and priorities on Linux"), OSTEPBOOK, OSBOOK]
     },
     "threads": {
       objectives: [
@@ -91,7 +97,7 @@ window.OSData = window.OSData || {};
         "In CPython, the global interpreter lock means threads speed up waiting (I/O) but not pure computation.",
         "Describe tasks and let a pool or runtime manage the threads: one thread per core for computing, more when tasks spend time waiting."
       ],
-      reading: [OSTEP("threads-intro", "Concurrency: An Introduction"), OSTEP("threads-api", "Interlude: Thread API"), MAN(7, "pthreads", "POSIX threads overview"), PY("threading"), OSBOOK]
+      reading: [OSTEP("threads-intro", "Concurrency: An Introduction"), OSTEP("threads-api", "Interlude: Thread API"), MAN(7, "pthreads", "POSIX threads overview"), PY("threading"), OSTEPBOOK, OSBOOK]
     },
     "synchronization": {
       objectives: [
@@ -105,7 +111,7 @@ window.OSData = window.OSData || {};
         "Locks make a critical section atomic as far as other lock users can tell, but only if everyone uses the lock.",
         "A semaphore counts, so it can represent a pool of resources; a mutex only says locked or unlocked."
       ],
-      reading: [OSTEP("threads-locks", "Locks"), OSTEP("threads-sema", "Semaphores"), MAN(2, "futex", "the Linux primitive underneath most user-space locks"), OSBOOK]
+      reading: [OSTEP("threads-locks", "Locks"), OSTEP("threads-sema", "Semaphores"), MAN(2, "futex", "the Linux primitive underneath most user-space locks"), OSTEPBOOK, OSBOOK]
     },
     "deadlocks": {
       objectives: [
@@ -119,7 +125,7 @@ window.OSData = window.OSData || {};
         "A safe state has an order in which everyone can finish; an unsafe state is not yet a deadlock, only a risk.",
         "The cheapest practical fix is a global lock ordering, which removes circular wait."
       ],
-      reading: [OSTEP("threads-bugs", "Common Concurrency Problems (includes deadlock)"), MAN(7, "pthreads", "see the sections on mutexes and thread safety"), OSBOOK]
+      reading: [OSTEP("threads-bugs", "Common Concurrency Problems (includes deadlock)"), MAN(7, "pthreads", "see the sections on mutexes and thread safety"), OSTEPBOOK, OSBOOK]
     },
     "memory": {
       objectives: [
@@ -134,7 +140,7 @@ window.OSData = window.OSData || {};
         "Multi-level tables save memory because unused parts of the address space need no table at all.",
         "Without the TLB, every memory access would cost several more accesses."
       ],
-      reading: [OSTEP("vm-paging", "Paging: Introduction"), OSTEP("vm-tlbs", "Paging: Faster Translations (TLBs)"), OSTEP("vm-smalltables", "Paging: Smaller Tables"), OSTEP("vm-freespace", "Free-Space Management"), OSBOOK]
+      reading: [OSTEP("vm-paging", "Paging: Introduction"), OSTEP("vm-tlbs", "Paging: Faster Translations (TLBs)"), OSTEP("vm-smalltables", "Paging: Smaller Tables"), OSTEP("vm-freespace", "Free-Space Management"), OSTEPBOOK, OSBOOK]
     },
     "virtual-memory": {
       objectives: [
@@ -148,7 +154,7 @@ window.OSData = window.OSData || {};
         "OPT is the lower bound but needs the future; LRU approximates it, and Clock approximates LRU cheaply.",
         "A tiny page-fault rate is already expensive, because a fault costs millions of times a memory access."
       ],
-      reading: [OSTEP("vm-beyondphys", "Beyond Physical Memory: Mechanisms"), OSTEP("vm-beyondphys-policy", "Beyond Physical Memory: Policies"), DOCS("admin-guide/mm/concepts.html", "Linux memory management concepts"), OSBOOK]
+      reading: [OSTEP("vm-beyondphys", "Beyond Physical Memory: Mechanisms"), OSTEP("vm-beyondphys-policy", "Beyond Physical Memory: Policies"), DOCS("admin-guide/mm/concepts.html", "Linux memory management concepts"), OSTEPBOOK, OSBOOK]
     },
     "kernel-memory": {
       objectives: [
@@ -166,7 +172,7 @@ window.OSData = window.OSData || {};
         "The buddy system makes splitting and merging cheap, at the price of rounding every block up to a power of two.",
         "Slab caches sit on top of it and carve pages into exact-size slots for the kernel's many small, short-lived objects."
       ],
-      reading: [OSTEP("vm-freespace", "Free-space management (including the buddy allocator)"), OSTEP("vm-beyondphys-policy", "Beyond physical memory: policies"), DOCS("core-api/memory-allocation.html", "Linux kernel: Memory allocation guide", "which kernel allocator to use, from kmalloc and slab caches to whole pages"), DOCS("admin-guide/mm/concepts.html", "Linux kernel: Memory management concepts", "zones, nodes, reclaim, compaction and the OOM killer"), MAN(5, "slabinfo", "the slab caches of a running Linux kernel"), OSBOOK]
+      reading: [OSTEP("vm-freespace", "Free-space management (including the buddy allocator)"), OSTEP("vm-beyondphys-policy", "Beyond physical memory: policies"), DOCS("core-api/memory-allocation.html", "Linux kernel: Memory allocation guide", "which kernel allocator to use, from kmalloc and slab caches to whole pages"), DOCS("admin-guide/mm/concepts.html", "Linux kernel: Memory management concepts", "zones, nodes, reclaim, compaction and the OOM killer"), MAN(5, "slabinfo", "the slab caches of a running Linux kernel"), OSTEPBOOK, OSBOOK]
     },
     "disk-io": {
       objectives: [
@@ -183,25 +189,25 @@ window.OSData = window.OSData || {};
         "DMA lets a device move data without the CPU copying it, and an interrupt says when it is finished.",
         "The kernel hides devices behind a few kinds of interface, and its caching, buffering and asynchronous I/O exist to keep the CPU busy while slow devices work."
       ],
-      reading: [OSTEP("file-devices", "I/O Devices"), OSTEP("file-disks", "Hard Disk Drives"), OSTEP("file-raid", "Redundant Arrays of Inexpensive Disks (RAIDs)"), OSTEP("file-ssd", "Flash-based SSDs"), OSBOOK]
+      reading: [OSTEP("file-devices", "I/O Devices"), OSTEP("file-disks", "Hard Disk Drives"), OSTEP("file-raid", "Redundant Arrays of Inexpensive Disks (RAIDs)"), OSTEP("file-ssd", "Flash-based SSDs"), OSTEPBOOK, OSBOOK]
     },
     "file-systems": {
       objectives: [
-        "Compare contiguous, linked and indexed allocation by speed, fragmentation and growth.",
-        "Compute the maximum file size for an inode with direct, indirect and double-indirect pointers.",
+        "Compare contiguous, linked and indexed allocation, and compute the maximum file size for an inode with direct, indirect and double-indirect pointers.",
         "Explain the difference between a hard link and a symbolic link, and what happens when each target is removed.",
         "Describe why file systems journal or use copy-on-write.",
         "Trace how a path name is resolved through directories, \"..\", symbolic links and mount points, and explain why directory graphs are kept free of cycles.",
-        "Compare UNIX, session and immutable consistency semantics, and the bitmap, linked-list, grouping and counting records of free space."
+        "Compare UNIX, session and immutable consistency semantics, and the bitmap, linked-list, grouping and counting records of free space.",
+        "Name where programs, configuration, logs, user files, devices and kernel information live in a Linux directory tree, and say which are pseudo file systems."
       ],
       takeaways: [
-        "The file's name lives in a directory; everything else about the file lives in its inode.",
-        "A hard link is another name for the same inode; a symbolic link is a small file that holds a path.",
+        "The file's name lives in a directory; everything else lives in its inode. A hard link is another name for the same inode; a symbolic link is a small file that holds a path.",
         "After a crash, a journal lets the file system repair itself in seconds instead of scanning the whole disk.",
         "One tree can hold many file systems: mounting attaches them, and the VFS gives them all the same interface.",
-        "When several programs share a file, the consistency semantics decide when each sees the others' writes; across a network the answer is rarely \"at once\"."
+        "When several programs share a file, the consistency semantics decide when each sees the others' writes; across a network the answer is rarely \"at once\".",
+        "A Linux tree follows a convention: programs in /usr, settings in /etc, changing data and logs in /var, user files in /home. /proc, /sys and /dev are made by the kernel on demand, not stored on disk."
       ],
-      reading: [OSTEP("file-intro", "Files and Directories"), OSTEP("file-implementation", "File System Implementation"), OSTEP("file-journaling", "Crash Consistency: FSCK and Journaling"), MAN(7, "inode"), MAN(7, "symlink"), OSBOOK]
+      reading: [OSTEP("file-intro", "Files and Directories"), OSTEP("file-implementation", "File System Implementation"), OSTEP("file-journaling", "Crash Consistency: FSCK and Journaling"), MAN(7, "inode"), MAN(7, "symlink"), OSTEPBOOK, OSBOOK]
     },
     "os-landscape": {
       objectives: [
@@ -215,7 +221,7 @@ window.OSData = window.OSData || {};
         "The same ideas (processes, virtual memory, file systems) appear everywhere, in different proportions.",
         "Real-time means predictable timing, not high speed."
       ],
-      reading: [["Android architecture", "https://source.android.com/docs/core/architecture", "how Android's layers fit on the Linux kernel"], OSTEP("intro", "Introduction to Operating Systems (the common ideas)"), OSBOOK]
+      reading: [["Android architecture", "https://source.android.com/docs/core/architecture", "how Android's layers fit on the Linux kernel"], OSTEP("intro", "Introduction to Operating Systems (the common ideas)"), OSTEPBOOK, OSBOOK]
     },
     "ipc": {
       objectives: [
@@ -229,7 +235,7 @@ window.OSData = window.OSData || {};
         "Forgetting to close an unused end is the classic reason a reader never sees end of file.",
         "Shared memory is the fastest local mechanism and the one that gives back all the concurrency bugs."
       ],
-      reading: [MAN(7, "pipe"), MAN(7, "unix", "Unix-domain sockets"), MAN(7, "mq_overview", "POSIX message queues"), MAN(7, "shm_overview", "POSIX shared memory"), PY("multiprocessing"), OSBOOK]
+      reading: [MAN(7, "pipe"), MAN(7, "unix", "Unix-domain sockets"), MAN(7, "mq_overview", "POSIX message queues"), MAN(7, "shm_overview", "POSIX shared memory"), PY("multiprocessing"), OSTEPBOOK, OSBOOK]
     },
     "virtualization": {
       objectives: [
@@ -243,7 +249,7 @@ window.OSData = window.OSData || {};
         "A VM virtualizes hardware and boots its own kernel, which is why it isolates more strongly and costs more.",
         "Containers on one kernel share its attack surface; clouds often put a VM boundary between customers."
       ],
-      reading: [MAN(7, "namespaces"), MAN(7, "cgroups"), DOCS("admin-guide/cgroup-v2.html", "Control group v2"), DOCS("virt/kvm/index.html", "KVM: the Linux hypervisor"), OSBOOK]
+      reading: [MAN(7, "namespaces"), MAN(7, "cgroups"), DOCS("admin-guide/cgroup-v2.html", "Control group v2"), DOCS("virt/kvm/index.html", "KVM: the Linux hypervisor"), OSTEPBOOK, OSBOOK]
     },
     "monitors": {
       objectives: [
@@ -257,7 +263,7 @@ window.OSData = window.OSData || {};
         "wait releases the lock and sleeps in one atomic step, which is what prevents a lost wake-up.",
         "No read-write policy is best: sharing, freshness and fairness pull in different directions."
       ],
-      reading: [OSTEP("threads-cv", "Condition Variables"), OSTEP("threads-locks-usage", "Lock-based Concurrent Data Structures"), MAN(3, "pthread_cond_wait", "the POSIX condition-variable call"), PY("threading", "includes Condition objects"), OSBOOK]
+      reading: [OSTEP("threads-cv", "Condition Variables"), OSTEP("threads-locks-usage", "Lock-based Concurrent Data Structures"), MAN(3, "pthread_cond_wait", "the POSIX condition-variable call"), PY("threading", "includes Condition objects"), OSTEPBOOK, OSBOOK]
     },
     "boot": {
       objectives: [
@@ -271,7 +277,7 @@ window.OSData = window.OSData || {};
         "The kernel needs a way to reach its root file system, which is why a temporary RAM file system (initramfs) exists.",
         "Boot time is set by the longest chain of dependencies, not the number of services."
       ],
-      reading: [MAN(7, "boot", "the Linux boot process in outline"), ["systemd: system bootup process", "https://www.freedesktop.org/software/systemd/man/latest/bootup.html", "what happens after the kernel starts"], ["UEFI specifications", "https://uefi.org/specifications", "the reference for UEFI and Secure Boot"], ["Arch Linux wiki: boot process", "https://wiki.archlinux.org/title/Arch_boot_process", "a practical walk-through"], OSBOOK]
+      reading: [MAN(7, "boot", "the Linux boot process in outline"), ["systemd: system bootup process", "https://www.freedesktop.org/software/systemd/man/latest/bootup.html", "what happens after the kernel starts"], ["UEFI specifications", "https://uefi.org/specifications", "the reference for UEFI and Secure Boot"], ["Arch Linux wiki: boot process", "https://wiki.archlinux.org/title/Arch_boot_process", "a practical walk-through"], OSTEPBOOK, OSBOOK]
     },
     "advanced-scheduling": {
       objectives: [
@@ -288,7 +294,7 @@ window.OSData = window.OSData || {};
         "Balancing load is always traded against cache warmth.",
         "A real-time guarantee is only as good as the worst-case latency: interrupts switched off or a kernel that cannot be preempted break it."
       ],
-      reading: [OSTEP("cpu-sched-mlfq", "Multi-Level Feedback Queue"), OSTEP("cpu-sched-lottery", "Proportional Share (lottery and stride)"), OSTEP("cpu-sched-multi", "Multiprocessor Scheduling"), MAN(7, "sched"), DOCS("scheduler/sched-deadline.html", "Linux deadline scheduler (EDF)"), MAN(2, "sched_setaffinity"), OSBOOK]
+      reading: [OSTEP("cpu-sched-mlfq", "Multi-Level Feedback Queue"), OSTEP("cpu-sched-lottery", "Proportional Share (lottery and stride)"), OSTEP("cpu-sched-multi", "Multiprocessor Scheduling"), MAN(7, "sched"), DOCS("scheduler/sched-deadline.html", "Linux deadline scheduler (EDF)"), MAN(2, "sched_setaffinity"), OSTEPBOOK, OSBOOK]
     },
     "crypto": {
       objectives: [
@@ -306,25 +312,25 @@ window.OSData = window.OSData || {};
         "A firewall hides services that should not be public, with the first matching rule deciding; it cannot protect a service that must be public.",
         "Assume some attacks will succeed: detection, logs kept somewhere safe and integrity checks let you notice and recover."
       ],
-      reading: [OSTEP("security-crypto", "Protecting information with cryptography"), OSTEP("security-distributed", "Distributed system security"), ["MDN: Transport Layer Security (TLS)", "https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security", "how TLS protects web traffic, from the Mozilla developer documentation"], ["Nmap: Port Scanning Basics", "https://nmap.org/book/man-port-scanning-basics.html", "what open, closed and filtered mean to a scanner"], ["nftables wiki", "https://wiki.nftables.org/wiki-nftables/index.php/Main_Page", "the Linux kernel's packet filter and how its rules are written"], MAN(2, "getrandom", "where a Linux program gets the random numbers that keys are made from"), PY("hashlib"), PY("ssl"), OSBOOK]
+      reading: [OSTEP("security-crypto", "Protecting information with cryptography"), OSTEP("security-distributed", "Distributed system security"), ["MDN: Transport Layer Security (TLS)", "https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security", "how TLS protects web traffic, from the Mozilla developer documentation"], ["Nmap: Port Scanning Basics", "https://nmap.org/book/man-port-scanning-basics.html", "what open, closed and filtered mean to a scanner"], ["nftables wiki", "https://wiki.nftables.org/wiki-nftables/index.php/Main_Page", "the Linux kernel's packet filter and how its rules are written"], MAN(2, "getrandom", "where a Linux program gets the random numbers that keys are made from"), PY("hashlib"), PY("ssl"), OSTEPBOOK, OSBOOK]
     },
     "security-depth": {
       objectives: [
         "Explain how an unchecked copy into a stack buffer can overwrite a function's return address, and what an attacker gains.",
         "Describe what a stack canary, non-executable memory and address-space layout randomization each stop, and how each can be bypassed.",
         "Show why defenses are layered, and why an information leak is so valuable to an attacker.",
-        "Compute the number of possible passwords for a length and alphabet, and estimate guessing time for different attackers.",
-        "Explain why passwords are stored as salted, slow hashes and never as plain text or a plain hash.",
+        "Compute the number of possible passwords for a length and alphabet, and explain why they are stored as salted, slow hashes and never as plain text.",
+        "Name the three kinds of authentication factor, and explain how one-time codes, passkeys and a biometric reader's threshold each change what a password alone gives.",
         "Classify the threats to a small system with STRIDE and name a usual defense for each."
       ],
       takeaways: [
         "A memory-safety bug is dangerous because the program trusts data it should have checked. Checking the length is the real fix; the defenses only make exploitation harder.",
         "No single defense is enough. Each of canary, NX and ASLR can be bypassed in a way another covers, so they are used together.",
-        "A password's strength is how many guesses an attacker needs, which depends on how it was chosen as much as how long it is.",
-        "Store a salted, slow hash of a password: the salt makes every record unique, and the slowness makes every guess expensive.",
+        "A password's strength is how many guesses an attacker needs, and the system should store a salted, slow hash of it: the salt makes every record unique, and the slowness makes every guess expensive.",
+        "Multi-factor authentication needs different kinds of evidence. A one-time code stops replay but not live phishing; a passkey ties its signature to the real site. A biometric match is a score against a threshold, so it always makes some mistakes.",
         "Think of threats before attackers do. A short list such as STRIDE finds problems that no amount of testing the normal case will."
       ],
-      reading: [OSTEP("security-intro", "Security: introduction"), OSTEP("security-authentication", "Authentication (passwords and their storage)"), ["Smashing the stack for fun and profit (Aleph One, Phrack 49)", "https://phrack.org/issues/49/14.html", "the classic 1996 explanation of stack buffer overflows"], ["OWASP: Password Storage Cheat Sheet", "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html", "current practical advice on salting and slow hashes"], ["OWASP: Threat modeling", "https://owasp.org/www-community/Threat_Modeling", "an introduction to the process"], DOCS("admin-guide/sysctl/kernel.html", "Linux kernel settings (including randomize_va_space for ASLR)"), OSBOOK]
+      reading: [OSTEP("security-intro", "Security: introduction"), OSTEP("security-authentication", "Authentication (passwords and their storage)"), ["Smashing the stack for fun and profit (Aleph One, Phrack 49)", "https://phrack.org/issues/49/14.html", "the classic 1996 explanation of stack buffer overflows"], ["OWASP: Password Storage Cheat Sheet", "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html", "current practical advice on salting and slow hashes"], ["OWASP: Threat modeling", "https://owasp.org/www-community/Threat_Modeling", "an introduction to the process"], DOCS("admin-guide/sysctl/kernel.html", "Linux kernel settings (including randomize_va_space for ASLR)"), OSTEPBOOK, OSBOOK]
     },
     "storage-reliability": {
       objectives: [
@@ -342,7 +348,7 @@ window.OSData = window.OSData || {};
         "Flash cannot overwrite in place, so an SSD writes more than you ask; spare space, TRIM and sequential writes keep it low.",
         "A journal turns a multi-step update into one that either happens completely or not at all, with a single commit write."
       ],
-      reading: [OSTEP("file-raid", "Redundant Arrays of Inexpensive Disks (RAIDs)"), OSTEP("file-ssd", "Flash-based SSDs"), OSTEP("file-journaling", "Crash Consistency: FSCK and Journaling"), OSTEP("file-integrity", "Data Integrity and Protection"), ["Linux md (software RAID) documentation", "https://docs.kernel.org/admin-guide/md.html", "how Linux builds RAID arrays"], DOCS("filesystems/ext4/journal.html", "The ext4 journal (jbd2)"), OSBOOK]
+      reading: [OSTEP("file-raid", "Redundant Arrays of Inexpensive Disks (RAIDs)"), OSTEP("file-ssd", "Flash-based SSDs"), OSTEP("file-journaling", "Crash Consistency: FSCK and Journaling"), OSTEP("file-integrity", "Data Integrity and Protection"), ["Linux md (software RAID) documentation", "https://docs.kernel.org/admin-guide/md.html", "how Linux builds RAID arrays"], DOCS("filesystems/ext4/journal.html", "The ext4 journal (jbd2)"), OSTEPBOOK, OSBOOK]
     }
   };
 })();

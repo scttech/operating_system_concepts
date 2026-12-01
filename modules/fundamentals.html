@@ -28,7 +28,7 @@
   <p class="lead">An operating system sits between applications and hardware. It shares the machine fairly, hides hardware details behind clean abstractions, and protects programs from one another.</p>
 
   <div class="toc"><strong>On this page</strong>
-    <ul><li><a href="#roles">What an OS does</a></li><li><a href="#modes">Kernel mode and user mode</a></li><li><a href="#events">Interrupts, traps and exceptions</a></li><li><a href="#syscall">System calls</a></li><li><a href="#structure">OS structure</a></li><li><a href="#environments">Computing environments</a></li><li><a href="#open-source">Open-source operating systems</a></li><li><a href="#tracing">Debugging and tracing</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
+    <ul><li><a href="#roles">What an OS does</a></li><li><a href="#history">How operating systems evolved</a></li><li><a href="#modes">Kernel mode and user mode</a></li><li><a href="#events">Interrupts, traps and exceptions</a></li><li><a href="#syscall">System calls</a></li><li><a href="#structure">OS structure</a></li><li><a href="#environments">Computing environments</a></li><li><a href="#open-source">Open-source operating systems</a></li><li><a href="#tracing">Debugging and tracing</a></li><li><a href="#quiz">Check your understanding</a></li></ul></div>
 
   <h2 id="roles">What an OS does</h2>
   <ul>
@@ -39,6 +39,24 @@
   </ul>
   <p>The <dfn data-term="Kernel">kernel</dfn> is the always-resident core that performs these jobs. Everything else (shells, compilers, browsers, even the GUI) is just a program that asks the kernel for help.</p>
   <p>The kernel does not start itself. When the machine powers on, firmware runs a <dfn data-term="Boot loader">boot loader</dfn>, a small program that finds the kernel on disk, loads it into memory and starts it. <a href="boot.html">Module 5</a> follows the whole boot, step by step.</p>
+
+  <h2 id="history">How operating systems evolved</h2>
+  <p>Most OS features exist because an earlier design wasted something expensive. Following the waste explains why each feature appeared:</p>
+  <table>
+    <thead><tr><th>Stage</th><th>What it aimed at</th><th>What it needed from the OS</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><dfn data-term="Batch system">Batch</dfn></th><td>Keeping an expensive computer from idling between jobs</td><td>A small <b>resident monitor</b> that loads the next job automatically, and a job-control language to describe each job</td></tr>
+      <tr><th scope="row"><dfn data-term="Multiprogramming">Multiprogramming</dfn></th><td>Keeping the <em>CPU</em> busy while a job waits for I/O</td><td>Several jobs in memory at once, so <b>memory protection</b>, <b>CPU scheduling</b> and I/O that interrupts instead of being polled</td></tr>
+      <tr><th scope="row"><dfn data-term="Time sharing">Time sharing</dfn></th><td>Fast <em>response</em> for people at terminals</td><td>A timer that forces each job to give up the CPU, <b>virtual memory</b> or swapping, and a file system with owners and permissions</td></tr>
+      <tr><th scope="row">Multiprocessor and parallel</th><td>More speed from several CPUs</td><td>Locks and other <b>synchronization</b>, and schedulers that place work on cores</td></tr>
+    </tbody>
+  </table>
+  <p>A <b>batch system</b> collected similar jobs (a deck of punched cards, a reel of tape) and ran them one after another with no one at the machine. It saved the operator's time, but the CPU still sat idle whenever the running job waited for a slow card reader or tape, and people waited hours to learn that a program had a typo.</p>
+  <p><b>Multiprogramming</b> removes the idle time. Keep several jobs in memory; when one starts an I/O operation, switch the CPU to another. The number of jobs in memory is the <b>degree of multiprogramming</b>. If each job waits for I/O a fraction <i>p</i> of the time, the CPU is idle only when all <i>n</i> jobs wait together, so its utilization is about 1 − <i>p</i><sup><i>n</i></sup>:</p>
+  <div data-sim="multiprog"></div>
+  <div class="callout"><p><b>Try it:</b> set the wait to 80% and use one job: the CPU is busy only 20% of the time. Add jobs and watch the gain shrink. Going from one job to two helps far more than going from eight to nine, which is why systems stop at a modest degree of multiprogramming (and why too many jobs, each short of memory, make things worse: see <a href="virtual-memory.html">Module 15</a> on thrashing).</p></div>
+  <p><b>Time sharing</b> (also called <b>multitasking</b>) is multiprogramming with a different goal. Multiprogramming switches only when a job has to wait, which suits long batch jobs but would leave a person at a keyboard waiting behind a job that never does I/O. A time-sharing system adds a <b>timer interrupt</b> and <em>preempts</em> the running job after a short slice (<a href="scheduling.html">Module 7</a>), so every user sees a response within a fraction of a second. MIT's CTSS (1961) and its successor Multics were early examples, and Unix grew out of the same ideas.</p>
+  <p>Multitasking comes in two forms. With <dfn data-term="Cooperative multitasking">cooperative multitasking</dfn> each program must hand back the CPU voluntarily, so one program that loops forever freezes the whole machine; Windows 3.x and the classic Mac OS worked this way. With <b>preemptive</b> multitasking the kernel takes the CPU back using the timer, whether the program agrees or not. Every general-purpose system today is preemptive.</p>
 
   <h2 id="modes">Kernel mode and user mode</h2>
   <p>The CPU has a <em>mode bit</em>. In <dfn data-term="User mode">user mode</dfn> only a safe subset of instructions is allowed. In <dfn data-term="Kernel mode">kernel mode</dfn> every instruction and every memory address is available. Privileged instructions (changing page tables, disabling interrupts, talking to devices, halting the CPU) fault if tried in user mode. That hardware enforcement is what makes protection possible.</p>
@@ -97,9 +115,12 @@ print("C")                        # (3) ...and the buffer is written out later: 
       <tr><td><dfn data-term="Monolithic kernel">Monolithic</dfn></td><td>All services in one kernel address space</td><td>Fast: direct function calls</td><td>A driver bug can crash everything</td><td>Linux, traditional UNIX</td></tr>
       <tr><td><dfn data-term="Microkernel">Microkernel</dfn></td><td>Minimal kernel; other services run in user space</td><td>Isolation, reliability, flexibility</td><td>Message-passing overhead</td><td>Minix, QNX, seL4</td></tr>
       <tr><td><dfn data-term="Hybrid kernel">Hybrid</dfn></td><td>Microkernel ideas with many services in kernel</td><td>Compromise</td><td>Complex</td><td>Windows NT, macOS (XNU)</td></tr>
-      <tr><td>Layered / modular</td><td>Strict layers or loadable modules</td><td>Easier to reason about and extend</td><td>Layering overhead</td><td>Linux kernel modules</td></tr>
+      <tr><td>Layered</td><td>Strict layers, each using only the one below</td><td>Easy to test and reason about one layer at a time</td><td>Hard to decide what belongs in which layer; calls pass through every layer</td><td>The THE system (1968), the network stack</td></tr>
+      <tr><td>Modular</td><td>A small core plus <b>loadable modules</b> (drivers, file systems) added at run time</td><td>Extensible without rebuilding or rebooting</td><td>Modules run in kernel mode, so a faulty one can still crash the system</td><td>Linux kernel modules, Solaris</td></tr>
+      <tr><td><dfn data-term="Exokernel">Exokernel</dfn></td><td>The kernel only <em>multiplexes hardware safely</em>; each application links a library that supplies its own abstractions</td><td>An application can choose, for example, its own paging or file layout for speed</td><td>Every application must carry that code; mostly research</td><td>MIT Exokernel (1990s); see also unikernels in <a href="os-landscape.html">Module 20</a></td></tr>
     </tbody>
   </table>
+  <p>Real kernels mix these ideas. Linux is monolithic in structure but modular in practice: drivers can be loaded when needed. The label “hybrid” is itself debated, since some kernel developers argue that Windows NT and XNU keep so much in kernel space that they are monolithic in all but name. The useful question is not which label fits, but <b>what runs in kernel mode</b>, because that is the code whose bugs can take down the machine.</p>
   <div class="callout warn"><p><b>Common confusion:</b> the OS is not the shell, the GUI or the whole distribution. The kernel is the privileged core; the rest is user-space software.</p></div>
   <div class="callout"><p><b>Beyond the big three:</b> phones, cars, single-board computers and mainframes make very different choices about these same ideas. See <a href="os-landscape.html">Module 20</a> to compare Android, iOS, Qubes OS, Raspberry Pi OS, real-time systems and IBM's z/OS, z/VSE and IBM i.</p></div>
 
@@ -157,6 +178,7 @@ print("C")                        # (3) ...and the buffer is written out later: 
 <script src="../js/progress.js"></script>
 <script src="../js/quiz.js"></script>
 <script src="../js/lib/share.js"></script>
+<script src="../js/lib/schedeval.js"></script>
 <script src="../js/sims/fundamentals.js"></script>
 </body>
 </html>

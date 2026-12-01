@@ -2,7 +2,8 @@
  *   stackAttack            : what happens when input overflows a buffer on the stack, with and without a canary, NX and ASLR;
  *   passwordSpace / crack* : how long guessing takes for a given password and a given kind of attacker;
  *   sha256Hex / *Hash      : SHA-256 and the salted and stretched hashes the example programs use;
- *   threat systems         : scoring a student's STRIDE classification. */
+ *   threat systems         : scoring a student's STRIDE classification;
+ *   normalCdf / biometricRates / equalErrorPoint : false accepts and false rejects of a fuzzy matcher (fingerprint, face) at a chosen threshold. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -185,5 +186,37 @@
     return { results, correct: results.filter((r) => r.correct).length, answered: results.filter((r) => r.answered).length, total: system.threats.length };
   }
 
-  return { stackLayout, stackAttack, stackOutcomes, STACK_FRAME: FRAME, ASLR_BITS, charsets, passwordSpace, entropyBits, attackers, crackSeconds, humanTime, sha256, sha256Hex, plainHash, saltedHash, stretchedHash, stride, strideAsks, scoreThreats };
+  // ---------- biometrics ----------
+  /** The standard normal cumulative distribution (Abramowitz and Stegun 7.1.26; absolute error below 1.5e-7). */
+  function normalCdf(z) {
+    const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+    const poly = ((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592;
+    const erf = 1 - poly * t * Math.exp(-(z * z) / 2);
+    return z >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
+  }
+
+  /**
+   * A fuzzy matcher scores how alike a sample and a stored template are, and accepts when the score reaches a threshold.
+   * Genuine attempts and impostor attempts each give scores spread around a mean (both normal here, as a teaching model).
+   *   far : false accept rate, the chance an impostor's score reaches the threshold;
+   *   frr : false reject rate, the chance a genuine user's score falls below it.
+   * Raising the threshold lowers far and raises frr; no threshold makes both zero unless the two groups do not overlap.
+   */
+  function biometricRates(threshold, genuine, impostor) {
+    if (!(genuine.sd > 0 && impostor.sd > 0)) throw new Error("the spread of each group must be above zero");
+    return { far: 1 - normalCdf((threshold - impostor.mean) / impostor.sd), frr: normalCdf((threshold - genuine.mean) / genuine.sd) };
+  }
+
+  /** The threshold at which far equals frr (the equal error point), found by bisection between the two means; with its rate. */
+  function equalErrorPoint(genuine, impostor) {
+    let lo = Math.min(genuine.mean, impostor.mean), hi = Math.max(genuine.mean, impostor.mean);
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2, r = biometricRates(mid, genuine, impostor);
+      if (r.far > r.frr) lo = mid; else hi = mid;
+    }
+    const t = (lo + hi) / 2, r = biometricRates(t, genuine, impostor);
+    return { threshold: t, rate: (r.far + r.frr) / 2 };
+  }
+
+  return { normalCdf, biometricRates, equalErrorPoint, stackLayout, stackAttack, stackOutcomes, STACK_FRAME: FRAME, ASLR_BITS, charsets, passwordSpace, entropyBits, attackers, crackSeconds, humanTime, sha256, sha256Hex, plainHash, saltedHash, stretchedHash, stride, strideAsks, scoreThreats };
 });

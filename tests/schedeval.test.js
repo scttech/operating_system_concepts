@@ -54,4 +54,29 @@
     assert.ok(near(long.W, theory.W, 0.05), `a long run approaches the formula: W ${long.W.toFixed(3)} against ${theory.W}`);
     assert.ok(near(long.utilization, theory.rho, 0.03), `utilisation ${long.utilization.toFixed(3)} against ${theory.rho}`);
   });
+
+  QUnit.test("Multiprogramming: utilization is 1 - p^n, checked against a simulation of independent jobs", (assert) => {
+    assert.ok(near(L.multiprogUtil(0.8, 1), 0.2, 1e-12));
+    assert.ok(near(L.multiprogUtil(0.8, 4), 0.5904, 1e-12));
+    assert.ok(near(L.multiprogUtil(0.5, 3), 0.875, 1e-12));
+    assert.equal(L.multiprogUtil(0, 1), 1, "a job that never waits keeps the CPU busy");
+    assert.equal(L.multiprogUtil(1, 5), 0, "jobs that only wait never use it");
+    // independent check: each tick every job is waiting with probability p; the CPU is busy if at least one is not
+    let seed = 12345;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (const [p, n] of [[0.8, 3], [0.6, 5], [0.9, 8]]) {
+      let busy = 0; const ticks = 40000;
+      for (let t = 0; t < ticks; t++) { let any = false; for (let j = 0; j < n; j++) if (rnd() >= p) any = true; if (any) busy++; }
+      assert.ok(near(busy / ticks, L.multiprogUtil(p, n), 0.01), `p=${p}, n=${n}`);
+    }
+    assert.throws(() => L.multiprogUtil(1.2, 2));
+    assert.throws(() => L.multiprogUtil(0.5, 0));
+  });
+
+  QUnit.test("Multiprogramming: how many jobs to reach a target", (assert) => {
+    assert.equal(L.jobsForUtil(0.8, 0.9), 11, "0.8^10 = 0.107 is still above 0.1, so ten jobs fall short");
+    assert.equal(L.jobsForUtil(0.5, 0.9), 4);
+    assert.equal(L.jobsForUtil(0, 0.99), 1);
+    assert.equal(L.jobsForUtil(1, 0.5), Infinity);
+  });
 })();
